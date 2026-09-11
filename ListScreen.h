@@ -17,9 +17,11 @@ public:
 
 private:
 
-	void addSectionButton(std::string textOnBut);
+	void addSectionButton(const std::string& textOnBut);
+	void addCategoryButton(const std::string& textOnBut);
 
 	std::shared_ptr<MgeSizer> itemsAndSumSizer;
 	std::shared_ptr<MgeSizer> sectionSizer;
+	std::shared_ptr<MgeSizer> categorySizer;
 };
 
