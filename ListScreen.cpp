@@ -26,62 +26,9 @@ void ListScreen::initialize() noexcept
 	auto contentPanelSizer = std::make_shared<MgeSizer>(SizerType::HORIZONTAL);
 	mainScreenSizer->addWidget(contentPanelSizer);
 
+	m_categories.addLeftCategoryBar(contentPanelSizer);
+
 	std::string exePath = mgeCore::getExecutablePath();
-
-	{ //LEFT CONTENT BAR (CATEGORY PANEL)
-		constexpr int LEFT_BAR_WIDTH = 250;
-		auto leftBar = std::make_shared<MgeFrame>(FPoint(0,0), ISize(1, 1));
-		leftBar->setMaxSize(ISize(LEFT_BAR_WIDTH, MAX_SIZE));
-		leftBar->setMinSize(ISize(LEFT_BAR_WIDTH, 1));
-		leftBar->setColor(WHITE_COLOR);
-		leftBar->setBorder(BorderSide::Top | BorderSide::Left | BorderSide::Right, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
-		contentPanelSizer->addWidget(leftBar);
-
-		{ //CATEGORY BUTTONS
-			categorySizer = std::make_shared<MgeSizer>(SizerType::VERTICAL);
-			leftBar->addWidget(categorySizer);
-
-			MgeImage buttonAddImage = MgeImage::loadTexture(exePath + "\\images\\plus_button_s.png", GraphicItemLayer::GUI_LAYER);
-			MgeImage buttonRefImage = MgeImage::loadTexture(exePath + "\\images\\ref_button_s.png", GraphicItemLayer::GUI_LAYER);
-			_ASSERT(buttonAddImage.getSize() == buttonRefImage.getSize());
-			auto butSize = buttonAddImage.getSize();
-			auto borderSize = ISize(butSize.width + 10, butSize.height + 10);
-
-			auto invisFrameAroundAddAndRefCategoryButton = std::make_shared<MgeFrame>(FPoint(), CATEGORY_SIZE);
-			invisFrameAroundAddAndRefCategoryButton->setMaxSize(ISize(CATEGORY_SIZE.width, borderSize.height));
-			invisFrameAroundAddAndRefCategoryButton->setMinSize(ISize(CATEGORY_SIZE.width, borderSize.height));
-			invisFrameAroundAddAndRefCategoryButton->setColor(INVISIBLE_COLOR);
-			categorySizer->addWidget(invisFrameAroundAddAndRefCategoryButton);
-
-			auto butSizer = std::make_shared<MgeSizer>(SizerType::HORIZONTAL);
-			invisFrameAroundAddAndRefCategoryButton->addWidget(butSizer);
-
-			auto invisFrameAroundAddButton = std::make_shared<MgeFrame>(FPoint(), borderSize);
-			invisFrameAroundAddButton->setMaxSize(borderSize);
-			invisFrameAroundAddButton->setColor(0, 0, 0, 0);
-			butSizer->addWidget(invisFrameAroundAddButton);
-			auto addButton = std::make_shared<MgeButton>(FPoint(), std::move(buttonAddImage));
-			addButton->setAlignment(GuiAlign::MiddleCenter);
-			addButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-			addButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
-			invisFrameAroundAddButton->addWidget(addButton);
-
-			auto invisFrameAroundRefButton = std::make_shared<MgeFrame>(FPoint(), borderSize);
-			invisFrameAroundRefButton->setMaxSize(borderSize);
-			invisFrameAroundRefButton->setColor(0, 0, 0, 0);
-			butSizer->addWidget(invisFrameAroundRefButton);
-			auto budgetItemButton = std::make_shared<MgeButton>(FPoint(), std::move(buttonRefImage));
-			budgetItemButton->setAlignment(GuiAlign::MiddleCenter);
-			budgetItemButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-			budgetItemButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
-			invisFrameAroundRefButton->addWidget(budgetItemButton);
-
-			addCategoryButton("JIDLO");
-			addCategoryButton("AUTO");
-			addCategoryButton("DROGERIE");
-			addCategoryButton("SUMA");
-		}
-	}
 
 	{ //ITEMS SECTION
 		itemsAndSumSizer = std::make_shared<MgeSizer>(SizerType::VERTICAL);
@@ -145,29 +92,4 @@ void ListScreen::initialize() noexcept
 	layout();
 }
 
-void ListScreen::addCategoryButton(const std::string& textOnBut)
-{
-	_ASSERT(categorySizer);
-	if (!categorySizer)
-		return;
-
-	std::string exePath = mgeCore::getExecutablePath();
-
-	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\category_button.png", GraphicItemLayer::GUI_LAYER);
-
-	auto invisFrameAroundButton = std::make_shared<MgeFrame>(FPoint(), CATEGORY_SIZE);
-	invisFrameAroundButton->setMaxSize(CATEGORY_SIZE);
-	invisFrameAroundButton->setMinSize(CATEGORY_SIZE);
-	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
-	categorySizer->addWidget(invisFrameAroundButton);
-
-	auto buttonPart = std::make_shared<MgeButton>(FPoint(), std::move(buttonImage));
-	buttonPart->addTextToFrame(textOnBut, 17);
-	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
-	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
-
-	buttonPart->setAlignment(GuiAlign::MiddleCenter);
-	invisFrameAroundButton->addWidget(buttonPart);
-}
 

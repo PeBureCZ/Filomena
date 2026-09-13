@@ -33,6 +33,9 @@
     <ClCompile Include="Definitions.h">
       <Filter>Header Files</Filter>
     </ClCompile>
+    <ClCompile Include="CategoryHandler.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">
@@ -45,6 +48,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="SectionHandler.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CategoryHandler.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -6,7 +6,7 @@ constexpr inline int MAX_SIZE = 7680;
 constexpr inline int TOP_BAR_HEIGHT = 70;
 
 constexpr inline ISize CATEGORY_BUTTON_SIZE(230, 78);
-constexpr inline int CATEGORY_BUTTON_MARGIN = 10;
+constexpr inline int CATEGORY_BUTTON_MARGIN = 4;
 constexpr inline ISize CATEGORY_SIZE(CATEGORY_BUTTON_SIZE.width + 2 * CATEGORY_BUTTON_MARGIN, CATEGORY_BUTTON_SIZE.height + 2 * CATEGORY_BUTTON_MARGIN);
 
 constexpr inline unsigned int BORDER_WIDTH_PXLS = 2;

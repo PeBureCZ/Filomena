@@ -133,6 +133,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="CategoryHandler.cpp" />
     <ClCompile Include="Definitions.h" />
     <ClCompile Include="FilomenaApp.cpp" />
     <ClCompile Include="main.cpp" />
@@ -141,6 +142,7 @@
     <ClCompile Include="SectionHandler.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="CategoryHandler.h" />
     <ClInclude Include="FilomenaApp.h" />
     <ClInclude Include="ListScreen.h" />
     <ClInclude Include="MainScreen.h" />

@@ -6,6 +6,7 @@
 #include <memory>
 
 #include "SectionHandler.h"
+#include "CategoryHandler.h"
 
 class MgeFrame;
 class MgeSizer;
@@ -19,11 +20,9 @@ public:
 
 private:
 
-	void addCategoryButton(const std::string& textOnBut);
-
 	SectionHandler m_sections;
+	CategoryHandler m_categories;
 
 	std::shared_ptr<MgeSizer> itemsAndSumSizer;
-	std::shared_ptr<MgeSizer> categorySizer;
 };
 

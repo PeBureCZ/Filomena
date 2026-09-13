@@ -75,13 +75,13 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 void SectionHandler::addSectionButton()
 {
-	_ASSERT(sectionSizer);
-	if (!sectionSizer)
+	_ASSERT(m_sectionSizer);
+	if (!m_sectionSizer)
 		getSectionSizer(); //initialize if not exists
 
 	std::string exePath = mgeCore::getExecutablePath();
 
-	auto sectionCount = sectionSizer->getChildren().size();
+	auto sectionCount = m_sectionSizer->getChildren().size();
 
 	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
 
@@ -89,7 +89,7 @@ void SectionHandler::addSectionButton()
 	invisFrameAroundButton->setMaxSize(SECTION_SIZE);
 	invisFrameAroundButton->setMinSize(SECTION_SIZE);
 	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
-	sectionSizer->addWidget(invisFrameAroundButton);
+	m_sectionSizer->addWidget(invisFrameAroundButton);
 
 	auto buttonPart = std::make_shared<MgeButton>(FPoint(), std::move(buttonImage));
 	buttonPart->addTextToFrame("Nedefinovano", 14);
@@ -100,13 +100,14 @@ void SectionHandler::addSectionButton()
 	buttonPart->setAlignment(GuiAlign::MiddleCenter);
 	invisFrameAroundButton->addWidget(buttonPart);
 
+	_ASSERT(!m_parentSizer.expired());
 	if (auto parent = m_parentSizer.lock())
 		parent->layout();
 }
 
 std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
 {
-	if (!sectionSizer)
+	if (!m_sectionSizer)
 	{
 		if (auto parent = m_parentSizer.lock())
 		{
@@ -117,15 +118,15 @@ std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
 			emptyElementForParentSizer->setColor(WHITE_COLOR);
 			parent->addWidget(emptyElementForParentSizer);
 
-			sectionSizer = sectionSizer = std::make_shared<MgeSizer>(SizerType::HORIZONTAL);
-			emptyElementForParentSizer->addWidget(sectionSizer);
+			m_sectionSizer = std::make_shared<MgeSizer>(SizerType::HORIZONTAL);
+			emptyElementForParentSizer->addWidget(m_sectionSizer);
 		}
 		else
 		{
 			_ASSERT(false);
 		}
 	}
-	return sectionSizer;
+	return m_sectionSizer;
 }
 
 void SectionHandler::onResize()

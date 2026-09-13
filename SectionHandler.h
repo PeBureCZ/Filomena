@@ -24,8 +24,6 @@ private:
 	void onResize();
 
 	std::weak_ptr<MgeSizer> m_parentSizer;
-
-	std::shared_ptr<MgeSizer> sectionSizer;
-	std::vector<std::weak_ptr<MgeButton>> sectionButtons;
+	std::shared_ptr<MgeSizer> m_sectionSizer;
 };
 
