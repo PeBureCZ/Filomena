@@ -9,10 +9,16 @@
 class MgeButton;
 class MgeSizer;
 
-class CategoryHandler : MgeActor
+class CategoryHandler : public MgeActor
 {
 public:
 	CategoryHandler();
+
+	CategoryHandler(CategoryHandler&) = delete;
+	CategoryHandler(CategoryHandler&&) = delete;
+	CategoryHandler& operator=(CategoryHandler&) = delete;
+	CategoryHandler& operator=(CategoryHandler&&) = delete;
+	~CategoryHandler() = default;
 
 	void addCategoryButton();
 	void addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelSizer);

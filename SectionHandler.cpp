@@ -9,8 +9,6 @@ SectionHandler::SectionHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<resizeWindowEvent>([this](const resizeWindowEvent&) { onResize(); });
-
-
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -39,12 +37,11 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 	auto sectionButtonInvisBorder = std::make_shared<MgeFrame>(FPoint(), ISize(1, 1));
 	sectionButtonInvisBorder->setColor(0, 0, 0, 0);
-	sectionButtonInvisBorder->setMinSize(ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
-	sectionButtonInvisBorder->setMaxSize(ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
+	sectionButtonInvisBorder->setMinSize(ISize(70, TOP_BAR_HEIGHT));
+	sectionButtonInvisBorder->setMaxSize(ISize(70, TOP_BAR_HEIGHT));
 	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\plus_button.png", GraphicItemLayer::GUI_LAYER);
 	auto addSectionBut = std::make_shared<MgeButton>(FPoint(), std::move(buttonImage));
 	addSectionBut->setOnLMBClick([this]() {addSectionButton(); });
-	addSectionBut->setColor(0, 0, 255);
 	addSectionBut->setDefaultButtonColor(DEF_GRAY_COLOR);
 	addSectionBut->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	addSectionBut->setAlignment(GuiAlign::MiddleCenter);
@@ -57,18 +54,18 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	referenceButtonInvisBorder->setMaxSize(ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
 	MgeImage buttonReferenceImage = MgeImage::loadTexture(exePath + "\\images\\ref_button.png", GraphicItemLayer::GUI_LAYER);
 	auto addReferenceButton = std::make_shared<MgeButton>(FPoint(), std::move(buttonReferenceImage));
-	addReferenceButton->setColor(0, 252, 0);
+	addReferenceButton->setColor(WHITE_COLOR);
 	addReferenceButton->setDefaultButtonColor(DEF_GRAY_COLOR);
 	addReferenceButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	addReferenceButton->setAlignment(GuiAlign::MiddleCenter);
 	topListSizer->addWidget(referenceButtonInvisBorder);
 	referenceButtonInvisBorder->addWidget(addReferenceButton);
 
-	auto emptyBorder = std::make_shared<MgeFrame>(FPoint(), ISize(1, 1));
-	emptyBorder->setMinSize(ISize(10, 1));
-	emptyBorder->setMaxSize(ISize(10, 80));
-	emptyBorder->setColor(255, 255, 255);
-	topListSizer->addWidget(emptyBorder);
+	auto rightOfset = std::make_shared<MgeFrame>(FPoint(), ISize(1, 1));
+	rightOfset->setMinSize(ISize(10, 1));
+	rightOfset->setMaxSize(ISize(10, TOP_BAR_HEIGHT));
+	rightOfset->setColor(WHITE_COLOR);
+	topListSizer->addWidget(rightOfset);
 
 	getSectionSizer(); //initialize
 }
@@ -81,16 +78,13 @@ void SectionHandler::addSectionButton()
 
 	std::string exePath = mgeCore::getExecutablePath();
 
-	auto sectionCount = m_sectionSizer->getChildren().size();
-
-	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
-
 	auto invisFrameAroundButton = std::make_shared<MgeFrame>(FPoint(), SECTION_SIZE);
 	invisFrameAroundButton->setMaxSize(SECTION_SIZE);
 	invisFrameAroundButton->setMinSize(SECTION_SIZE);
 	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
 	m_sectionSizer->addWidget(invisFrameAroundButton);
 
+	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
 	auto buttonPart = std::make_shared<MgeButton>(FPoint(), std::move(buttonImage));
 	buttonPart->addTextToFrame("Nedefinovano", 14);
 	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
@@ -113,8 +107,8 @@ std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
 		{
 			//add empty element due to hold order in parent que
 			auto emptyElementForParentSizer = std::make_shared<MgeFrame>(FPoint(), ISize(1, 1));
-			emptyElementForParentSizer->setMinSize(ISize(1, 1));
-			emptyElementForParentSizer->setMaxSize(ISize(MAX_SIZE, 1));
+			emptyElementForParentSizer->setMinSize(ISize(1, SECTION_SIZE.height));
+			emptyElementForParentSizer->setMaxSize(ISize(MAX_SIZE, SECTION_SIZE.height));
 			emptyElementForParentSizer->setColor(WHITE_COLOR);
 			parent->addWidget(emptyElementForParentSizer);
 

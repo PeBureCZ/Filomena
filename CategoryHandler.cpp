@@ -8,7 +8,7 @@
 CategoryHandler::CategoryHandler()
 	: MgeActor(FPoint())
 {
-
+	bindEvent<resizeWindowEvent>([this](const resizeWindowEvent&) { onResize(); });
 }
 
 void CategoryHandler::addCategoryButton()
@@ -97,4 +97,9 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	addRefButton->setDefaultButtonColor(DEF_GRAY_COLOR);
 	addRefButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	invisFrameAroundRefButton->addWidget(addRefButton);
+}
+
+void CategoryHandler::onResize()
+{
+
 }

@@ -10,37 +10,30 @@
 
 void ListScreen::initialize() noexcept
 {
-	constexpr int SECTION_BAR_HEIGHT = 50;
-
 	auto mainScreenSizer = std::make_shared<MgeSizer>(SizerType::VERTICAL);
 	addWidget(mainScreenSizer);
 
 	m_sections.addTopBar(mainScreenSizer);
-
-	auto sectionBar = std::make_shared<MgeFrame>(FPoint(0.f, 1), ISize(1, 1));
-	mainScreenSizer->addWidget(sectionBar);
-	sectionBar->setMaxSize(ISize(MAX_SIZE, SECTION_BUTTON_SIZE.height + 2 * SECTION_BUTTON_MARGIN));
-	sectionBar->setMinSize(ISize(MAX_SIZE, SECTION_BUTTON_SIZE.height + 2 * SECTION_BUTTON_MARGIN));
-	sectionBar->setColor(WHITE_COLOR);
 
 	auto contentPanelSizer = std::make_shared<MgeSizer>(SizerType::HORIZONTAL);
 	mainScreenSizer->addWidget(contentPanelSizer);
 
 	m_categories.addLeftCategoryBar(contentPanelSizer);
 
-	std::string exePath = mgeCore::getExecutablePath();
 
 	{ //ITEMS SECTION
 		itemsAndSumSizer = std::make_shared<MgeSizer>(SizerType::VERTICAL);
 		contentPanelSizer->addWidget(itemsAndSumSizer);
 
 		{ // ITEMS TOP MENU
+			std::string exePath = mgeCore::getExecutablePath();
+
 			auto topItemMenuSizer = std::make_shared<MgeSizer>(SizerType::HORIZONTAL);
 			topItemMenuSizer->setMaxSize(ISize(MAX_SIZE, 80));
 			itemsAndSumSizer->addWidget(topItemMenuSizer);
 
 			auto budgetText = std::make_shared<MgeFrame>(FPoint(0, 0), ISize(1, 1));
-			budgetText->setColor(255, 255, 255);
+			budgetText->setColor(WHITE_COLOR);
 			budgetText->addTextToFrame("   Polozky:", 20, GuiAlign::MiddleLeft, mgeType::Color_RGBA(0, 0, 0));
 			budgetText->setBorder(BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 			topItemMenuSizer->addWidget(budgetText);
@@ -71,8 +64,6 @@ void ListScreen::initialize() noexcept
 			emptyBorder->setMaxSize(ISize(10, 80));
 			emptyBorder->setColor(255,255,255);
 			topItemMenuSizer->addWidget(emptyBorder);
-
-			layout();
 		}
 
 		auto itemsPanel = std::make_shared<MgeFrame>(FPoint(0, 0), ISize(1, 1));
