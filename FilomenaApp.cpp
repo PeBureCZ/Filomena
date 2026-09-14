@@ -9,7 +9,6 @@
 #include "ListScreen.h"
 #include "MlWrapper.h"
 
-
 FilomenaApp::FilomenaApp() : BaseApp()
 {
     mgeCore::setThisThreadAsMain();
@@ -35,39 +34,4 @@ void FilomenaApp::CreateMainScreen()
     auto mainScreen = std::make_shared<MainScreen>();
     actualScreen = mainScreen;
     setActualScreen(mainScreen);
-
-
-  //  auto window = ml::getRenderWindow();
-  //  _ASSERT(window);
-
-  //  if (window)
-  //  {
-  //      HWND hwnd = window->getNativeHandle();
-
-  //      ShowWindow(hwnd, SW_MAXIMIZE);
-
-  //      // Force Windows to process pending messages
-  //      MSG msg;
-  //      while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
-  //      {
-  //          TranslateMessage(&msg);
-  //          DispatchMessage(&msg);
-  //      }
-
-		////wait until SFML has processed the resize event and updated its internal state
-  //      while (window->isOpen())
-  //      {
-  //          // Process SFML events first
-  //          while (const auto event = window->pollEvent())
-  //          {
-  //              if (event->is<sf::Event::Resized>())
-  //              {
-  //                  // SFML now knows the new window size.
-
-  //                  CreateListScreen();
-  //                  return;
-  //              }
-  //          }
-  //      }
-  //  }
 }
