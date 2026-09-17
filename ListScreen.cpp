@@ -30,6 +30,7 @@ void ListScreen::initialize() noexcept
 
 			auto topItemMenuSizer = mge::createSizer(SizerType::HORIZONTAL);
 			topItemMenuSizer->setMaxSize(ISize(MAX_SIZE, 80));
+			topItemMenuSizer->setMinSize(ISize(1, 80));
 			itemsAndSumSizer->addWidget(topItemMenuSizer);
 
 			auto budgetText = mge::createFrame(FPoint(0, 0), ISize(1, 1));

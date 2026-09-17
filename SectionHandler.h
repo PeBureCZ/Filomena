@@ -8,8 +8,8 @@
 
 #include "Section.h"
 
-class MgeButton;
 class MgeSizer;
+class MgeFrame;
 
 class SectionHandler : public MgeActor
 {
@@ -31,9 +31,13 @@ private:
 
 	void onResize();
 
+	void createArrowButton(bool leftArrow);
+
 	std::vector<Section> m_sections;
 
 	std::weak_ptr<MgeSizer> m_parentSizer;
 	std::shared_ptr<MgeSizer> m_sectionSizer;
+	std::shared_ptr<MgeFrame> m_rightArrowBackground;
+	std::shared_ptr<MgeFrame> m_leftArrowBackground;
 };
 
