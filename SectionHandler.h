@@ -10,6 +10,7 @@
 
 class MgeSizer;
 class MgeFrame;
+class MgeWindow;
 
 class SectionHandler : public MgeActor
 {
@@ -32,6 +33,7 @@ private:
 	void onResize();
 
 	void createArrowButton(bool leftArrow);
+	void createSectionWindow();
 
 	std::vector<Section> m_sections;
 
@@ -39,5 +41,6 @@ private:
 	std::shared_ptr<MgeSizer> m_sectionSizer;
 	std::shared_ptr<MgeFrame> m_rightArrowBackground;
 	std::shared_ptr<MgeFrame> m_leftArrowBackground;
+	std::weak_ptr<MgeWindow> m_sectionAddWindow;
 };
 

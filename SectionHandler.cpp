@@ -1,7 +1,9 @@
 #include "SectionHandler.h"
 
 #include "MgeButton.h"
+#include "BasicShapes.h"
 #include "MgeSizer.h"
+#include "MgeWindow.h"
 #include "Definitions.h"
 #include "GlobalFunctions.h"
 
@@ -11,7 +13,7 @@ constexpr bool LEFT_ARROW_BUTTON = true;
 SectionHandler::SectionHandler()
 	: MgeActor(FPoint())
 {
-	bindEvent<resizeWindowEvent>([this](const resizeWindowEvent&) { onResize(); });
+	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -67,6 +69,9 @@ void SectionHandler::addSectionButton()
 		getSectionSizer(); //initialize if not exists
 
 	std::string exePath = mgeCore::getExecutablePath();
+
+	if (m_sectionAddWindow.expired())
+		createSectionWindow();
 
 	if (!m_leftArrowBackground)
 		createArrowButton(LEFT_ARROW_BUTTON);
@@ -165,4 +170,42 @@ void SectionHandler::createArrowButton(bool leftArrow)
 
 		arrowBackground->addWidget(arrowBut);
 	}
+}
+
+void SectionHandler::createSectionWindow()
+{
+	_ASSERT(m_sectionAddWindow.expired() && !m_parentSizer.expired());
+
+	if (m_parentSizer.expired())
+		return;
+
+	constexpr int HEADER_HEIGHT_PXLS = 30;
+	constexpr int WIN_WIDTH_PXLS = 300;
+	constexpr int WIN_height_PXLS = 180;
+
+	auto windowBackground = mge::createFrame(FPoint(), ISize(WIN_WIDTH_PXLS, WIN_height_PXLS), GraphicItemLayer::WINDOW_LAYER);
+	windowBackground->setColor(255, 255, 255);
+	windowBackground->setBorder(BorderSide::All, 2, mgeType::Color_RGBA(200,200,200));
+
+	auto blockFrame = mge::createFrame(FPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS), GraphicItemLayer::WINDOW_LAYER);
+	blockFrame->setColor(230,230,230);
+	windowBackground->addWidget(blockFrame);
+
+	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
+	closeButton->setAlignment(GuiAlign::TopRight);
+	windowBackground->addWidget(closeButton);
+
+	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS));
+	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
+
+	auto sectionWindow = mge::createCustomWindow(std::move(windowBackground), std::move(snapCollision));
+	sectionWindow->setAbsolutePosition(FPoint(100, 100));
+	m_sectionAddWindow = sectionWindow;
+
+	sectionWindow->layout();
+
+	auto winParent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent());
+	_ASSERT(winParent);
+	if (winParent)
+		winParent->addWidget(sectionWindow);
 }

@@ -8,7 +8,7 @@
 CategoryHandler::CategoryHandler()
 	: MgeActor(FPoint())
 {
-	bindEvent<resizeWindowEvent>([this](const resizeWindowEvent&) { onResize(); });
+	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 }
 
 void CategoryHandler::addCategoryButton()
