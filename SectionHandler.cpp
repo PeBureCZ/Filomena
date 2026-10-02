@@ -4,6 +4,7 @@
 #include "BasicShapes.h"
 #include "MgeSizer.h"
 #include "MgeWindow.h"
+#include "MgeTextFrame.h"
 #include "Definitions.h"
 #include "GlobalFunctions.h"
 
@@ -28,12 +29,13 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 	const std::string LIST_NAME_TEMP = "2026";
 
-	auto topListBar = mge::createFrame(FPoint(), ISize(1, 1));
+	auto topListBar = mge::createTextFrame(FPoint(), ISize(1, 1));
 	mainScreenSizer->addWidget(topListBar);
 	topListBar->setMinSize(ISize(1, TOP_BAR_HEIGHT));
 	topListBar->setMaxSize(ISize(MAX_SIZE, TOP_BAR_HEIGHT));
 	topListBar->setColor(WHITE_COLOR);
-	topListBar->addTextToFrame(LIST_NAME_TEMP, 40, GuiAlign::MiddleCenter);
+	topListBar->addTextLine(LIST_NAME_TEMP, 40);
+	topListBar->setTextsAlign(GuiAlign::TopCenter);
 
 	auto sectionButtonInvisBorder = mge::createFrame(FPoint(-10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
 	sectionButtonInvisBorder->setColor(0, 0, 0, 0);
@@ -87,7 +89,7 @@ void SectionHandler::addSectionButton()
 
 	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
 	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
-	buttonPart->addTextToFrame("Nedefinovano", 14);
+	buttonPart->addTextToButton("Nedefinovano", 14);
 	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
 	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
@@ -185,7 +187,7 @@ void SectionHandler::createSectionWindow()
 
 	auto windowBackground = mge::createFrame(FPoint(), ISize(WIN_WIDTH_PXLS, WIN_height_PXLS), GraphicItemLayer::WINDOW_LAYER);
 	windowBackground->setColor(255, 255, 255);
-	windowBackground->setBorder(BorderSide::All, 2, mgeType::Color_RGBA(200,200,200));
+	windowBackground->setBorder(BorderSide::All, 2, MgeColor(200,200,200));
 
 	auto blockFrame = mge::createFrame(FPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS), GraphicItemLayer::WINDOW_LAYER);
 	blockFrame->setColor(230,230,230);
@@ -193,12 +195,14 @@ void SectionHandler::createSectionWindow()
 
 	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
 	closeButton->setAlignment(GuiAlign::TopRight);
+	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
+	closeButton->addTextToButton("X", 10, GuiAlign::MiddleCenter, MgeColor(255, 50, 50));
 	windowBackground->addWidget(closeButton);
 
 	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS));
 	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
 
-	auto sectionWindow = mge::createCustomWindow(std::move(windowBackground), std::move(snapCollision));
+	auto sectionWindow = mge::createCustomWindow(std::move(windowBackground), std::move(snapCollision), closeButton);
 	sectionWindow->setAbsolutePosition(FPoint(100, 100));
 	m_sectionAddWindow = sectionWindow;
 

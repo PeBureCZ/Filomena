@@ -4,9 +4,10 @@
 #include "GlobalEvents.h"
 #include "MgeSizer.h"
 #include "MgeImage.h"
-
+#include "MgeTextFrame.h"
 #include "Definitions.h"
 #include "GlobalFunctions.h"
+#include "version.h"
 
 void ListScreen::initialize() noexcept
 {
@@ -20,7 +21,6 @@ void ListScreen::initialize() noexcept
 
 	m_categories.addLeftCategoryBar(contentPanelSizer);
 
-
 	{ //ITEMS SECTION
 		itemsAndSumSizer = mge::createSizer(SizerType::VERTICAL);
 		contentPanelSizer->addWidget(itemsAndSumSizer);
@@ -33,9 +33,9 @@ void ListScreen::initialize() noexcept
 			topItemMenuSizer->setMinSize(ISize(1, 80));
 			itemsAndSumSizer->addWidget(topItemMenuSizer);
 
-			auto budgetText = mge::createFrame(FPoint(0, 0), ISize(1, 1));
+			auto budgetText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1));
 			budgetText->setColor(WHITE_COLOR);
-			budgetText->addTextToFrame("   Polozky:", 20, GuiAlign::MiddleLeft, mgeType::Color_RGBA(0, 0, 0));
+			budgetText->addTextLine("   Polozky:", 20);
 			budgetText->setBorder(BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 			topItemMenuSizer->addWidget(budgetText);
 
@@ -72,12 +72,20 @@ void ListScreen::initialize() noexcept
 		itemsPanel->setBorder(BorderSide::Bottom | BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 		itemsAndSumSizer->addWidget(itemsPanel);
 
-		auto sumText = mge::createFrame(FPoint(0, 0), ISize(1, 1));
+		auto sumText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1));
 		auto id2 = sumText->getId();
 		sumText->setColor(WHITE_COLOR);
-		sumText->addTextToFrame("Suma: 9 845,- Kc", 35);
+		sumText->addTextLine("Suma: 9 845,- Kc", 35);
 		sumText->setMinSize(ISize(1, 80));
 		sumText->setMaxSize(ISize(MAX_SIZE, 80));
+
+		std::string version = "Mge v" + mgeVersion::getVersion();
+		auto mgeVersionText = mge::createTextFrame(FPoint(-5, -5), ISize(1, 1), version, 12);
+		mgeVersionText->setAlignment(GuiAlign::BottomRight);
+		mgeVersionText->setTextsAlign(GuiAlign::BottomRight);
+		mgeVersionText->setTextColor(MgeColor(120, 120, 120));
+		sumText->addWidget(mgeVersionText);
+
 		itemsAndSumSizer->addWidget(sumText);
 	}
 

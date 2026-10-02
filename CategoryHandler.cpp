@@ -24,11 +24,11 @@ void CategoryHandler::addCategoryButton()
 	auto invisFrameAroundButton = mge::createFrame(FPoint(), CATEGORY_SIZE);
 	invisFrameAroundButton->setMaxSize(CATEGORY_SIZE);
 	invisFrameAroundButton->setMinSize(CATEGORY_SIZE);
-	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
+	invisFrameAroundButton->setColor(INVIS_COLOR);
 	m_categorySizer->addWidget(invisFrameAroundButton);
 
 	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
-	buttonPart->addTextToFrame("Nedefinovano", 17);
+	buttonPart->addTextToButton("Nedefinovano", 17);
 	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
 	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
@@ -71,7 +71,7 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	auto invisFrameAroundAddAndRefCategoryButton = mge::createFrame(FPoint(), CATEGORY_SIZE);
 	invisFrameAroundAddAndRefCategoryButton->setMaxSize(ISize(CATEGORY_SIZE.width, borderSize.height));
 	invisFrameAroundAddAndRefCategoryButton->setMinSize(ISize(CATEGORY_SIZE.width, borderSize.height));
-	invisFrameAroundAddAndRefCategoryButton->setColor(INVISIBLE_COLOR);
+	invisFrameAroundAddAndRefCategoryButton->setColor(INVIS_COLOR);
 	m_categorySizer->addWidget(invisFrameAroundAddAndRefCategoryButton);
 
 	auto butSizer = mge::createSizer(SizerType::HORIZONTAL);
