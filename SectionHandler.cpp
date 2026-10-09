@@ -3,12 +3,13 @@
 #include "MgeButton.h"
 #include "BasicShapes.h"
 #include "MgeSizer.h"
-#include "MgeWindow.h"
+#include "MgeWindow.h"	
 #include "MgeTextFrame.h"
 #include "Definitions.h"
 #include "GlobalFunctions.h"
 #include "Section.h"
 #include "Events.h"
+#include "GlobalEvents.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
@@ -20,6 +21,7 @@ SectionHandler::SectionHandler()
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<SectionButtonClickEvent>([this](const SectionButtonClickEvent& event) { onSectionButtonClick(event.buttonId); });
+	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -82,19 +84,8 @@ void SectionHandler::onAddSection(const std::string& name)
 	std::string tempName = name + std::to_string(++tempCounter);
 
 	createNewSection(tempName);
-
-	const size_t maxCount = getMaxSectionCount();
-	if (maxCount == 0 || maxCount == m_sectionButtons.size())
-	{
-		checkIfCreateArrowButtons();
-		return;
-	}
-
 	createSectionButton(tempName);
-
-	_ASSERT(!m_parentSizer.expired());
-	if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
-		parent->layout();
+	makeLayout();
 }
 
 std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
@@ -125,9 +116,9 @@ std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
 void SectionHandler::onResize()
 {
 	auto maxSectionSize = getMaxSectionSize();
-	for (auto& weakBut : m_sectionButtons)
+	for (auto& sectionElement : m_sectionGuiElements)
 	{
-		if (auto but = weakBut.lock())
+		if (auto but = sectionElement.button.lock())
 		{
 			if (auto parentFrame = std::dynamic_pointer_cast<MgeFrame>(but->getParent()))
 			{
@@ -137,31 +128,16 @@ void SectionHandler::onResize()
 		}
 	}
 
-	_ASSERT(!m_parentSizer.expired());
-	if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
-		parent->layout();
+	updateAllSectionButtons();
 }
 
-void SectionHandler::checkIfCreateArrowButtons()
+void SectionHandler::createArrowButtonsIfNeeded()
 {
-	bool layout = false;
 	if (!m_leftArrowBackground)
-	{
 		createArrowButton(LEFT_ARROW_BUTTON);
-		layout = true;
-	}
 
 	if (!m_rightArrowBackground)
-	{
 		createArrowButton(RIGHT_ARROW_BUTTON);
-		layout = true;
-	}
-
-	if (layout)
-	{
-		if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
-			parent->layout();
-	}
 }
 
 void SectionHandler::createArrowButton(bool leftArrow)
@@ -255,6 +231,13 @@ void SectionHandler::createSectionWindow()
 
 void SectionHandler::createSectionButton(const std::string& name)
 {
+	const size_t maxCount = getMaxSectionCount();
+	if (maxCount == 0 || maxCount == m_sectionGuiElements.size())
+	{
+		createArrowButtonsIfNeeded();
+		return;
+	}
+
 	std::string exePath = mgeCore::getExecutablePath();
 
 	auto maxSectionSize = getMaxSectionSize();
@@ -278,7 +261,7 @@ void SectionHandler::createSectionButton(const std::string& name)
 	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
 	buttonPart->setAlignment(GuiAlign::MiddleCenter);
 
-	m_sectionButtons.push_back(buttonPart);
+	m_sectionGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
 	invisFrameAroundButton->addWidget(buttonPart);
 
 	m_sectionSizer->addWidget(invisFrameAroundButton);
@@ -289,26 +272,61 @@ void SectionHandler::createNewSection(const std::string& name)
 	m_sections.emplace_back(std::make_unique<Section>(name));
 }
 
-void SectionHandler::updateAllButtonNames()
+void SectionHandler::onTextKeyEntered(const std::string_view utf8Char)
 {
-	_ASSERT(m_sections.size() >= m_sectionButtons.size());
+	if (m_sectionGuiElements.size() > 0)
+	{
+		//not yet
+	}
+}
+
+void SectionHandler::makeLayout()
+{
+	_ASSERT(!m_parentSizer.expired());
+	if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
+		parent->layout();
+}
+
+void SectionHandler::updateAllSectionButtons()
+{
+	_ASSERT(m_sections.size() >= m_sectionGuiElements.size());
 	_ASSERT(m_firstVisibleSectionIndex < m_sections.size());
-	if (m_sections.size() < m_sectionButtons.size() || m_firstVisibleSectionIndex >= m_sections.size())
+	if (m_sections.size() < m_sectionGuiElements.size() || m_firstVisibleSectionIndex >= m_sections.size())
 		return;
 
 	size_t maxCount = getMaxSectionCount();
+	if (maxCount > m_sectionGuiElements.size() && m_sectionGuiElements.size() < m_sections.size())
+	{
+		if (m_rightArrowBackground)
+			mge::destroyActor(std::move(m_rightArrowBackground));
+		while (m_sectionGuiElements.size() < maxCount && m_sectionGuiElements.size() < m_sections.size())
+			createSectionButton("");
+	}
+	else if (maxCount < m_sectionGuiElements.size())
+	{
+		while (m_sectionGuiElements.size() > maxCount)
+		{
+			if (auto sectionElement = m_sectionGuiElements.back().buttonParentBorder.lock())
+				mge::destroyActor(std::move(sectionElement));
+			m_sectionGuiElements.pop_back();
+		}
+	}
+
+	if (maxCount == m_sectionGuiElements.size())
+		createArrowButtonsIfNeeded();
+
 	size_t buttonIndex = 0;
 
 	for (size_t sectionIndex = m_firstVisibleSectionIndex; sectionIndex < m_sections.size()
-		&& buttonIndex < maxCount; ++sectionIndex, ++buttonIndex)
+		&& buttonIndex < m_sectionGuiElements.size(); ++sectionIndex, ++buttonIndex)
 	{
 		const auto& section = m_sections[sectionIndex];
-		if (auto but = m_sectionButtons[buttonIndex].lock())
-		{
+
+		if (auto but = m_sectionGuiElements[buttonIndex].button.lock())
 			but->setButtonText(section->getName());
-			but->layout(); //new text size may be different, so we need to layout button again
-		}
 	}
+
+	makeLayout();
 }
 
 void SectionHandler::onRightArrowClick()
@@ -318,7 +336,7 @@ void SectionHandler::onRightArrowClick()
 	if (m_sections.size() > 0 && m_firstVisibleSectionIndex + maxCount < m_sections.size())
 	{
 		++m_firstVisibleSectionIndex;
-		updateAllButtonNames();
+		updateAllSectionButtons();
 	}
 }
 
@@ -328,7 +346,7 @@ void SectionHandler::onLeftArrowClick()
 	if (m_sections.size() > 0 && m_firstVisibleSectionIndex > 0)
 	{
 		--m_firstVisibleSectionIndex;
-		updateAllButtonNames();
+		updateAllSectionButtons();
 	}
 }
 
@@ -336,9 +354,9 @@ void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
 {
 	int x = 0;
 
-	for (auto& button : m_sectionButtons)
+	for (auto& sectionElement : m_sectionGuiElements)
 	{
-		if (auto but = button.lock())
+		if (auto but = sectionElement.button.lock())
 		{
 			if (but->getId() == buttonId)
 			{

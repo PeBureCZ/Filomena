@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "MgeActor.h"
 
@@ -33,16 +34,18 @@ private:
 
 	void onResize();
 
-	void checkIfCreateArrowButtons();
+	void createArrowButtonsIfNeeded();
 	void createArrowButton(bool leftArrow);
 	void createSectionWindow();
 	void createSectionButton(const std::string& name);
 	void createNewSection(const std::string& name);
-	void updateAllButtonNames();
+	void onTextKeyEntered(const std::string_view utf8Char);
+	void makeLayout();
 
 	void onRightArrowClick();
 	void onLeftArrowClick();
 	void onSectionButtonClick(uintptr_t buttonId);
+	void updateAllSectionButtons();
 
 	[[nodiscard]] ISize getMaxSectionSize() const;
 	[[nodiscard]] size_t getMaxSectionCount() const;
@@ -50,7 +53,14 @@ private:
 	size_t m_firstVisibleSectionIndex = 0;
 
 	std::vector<std::unique_ptr<Section>> m_sections;
-	std::vector<std::weak_ptr<MgeButton>> m_sectionButtons;
+
+	struct SectionElement
+	{
+		std::weak_ptr<MgeButton> button;
+		std::weak_ptr<MgeFrame> buttonParentBorder;
+	};
+
+	std::vector<SectionElement> m_sectionGuiElements;
 
 	std::weak_ptr<MgeSizer> m_parentSizer;
 	std::shared_ptr<MgeSizer> m_sectionSizer;
