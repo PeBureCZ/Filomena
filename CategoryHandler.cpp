@@ -28,7 +28,7 @@ void CategoryHandler::addCategoryButton()
 	m_categorySizer->addWidget(invisFrameAroundButton);
 
 	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
-	buttonPart->addTextToButton("Nedefinovano", 17);
+	buttonPart->setButtonText("Nedefinovano", 17, GuiAlign::MiddleCenter);
 	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
 	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);

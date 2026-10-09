@@ -7,14 +7,19 @@
 #include "MgeTextFrame.h"
 #include "Definitions.h"
 #include "GlobalFunctions.h"
+#include "Section.h"
+#include "Events.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
+
+constexpr ISize ARROW_BUT_SIZE(55, 45);
 
 SectionHandler::SectionHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
+	bindEvent<SectionButtonClickEvent>([this](const SectionButtonClickEvent& event) { onSectionButtonClick(event.buttonId); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -42,7 +47,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	sectionButtonInvisBorder->setAlignment(GuiAlign::MiddleRight);
 	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\plus_button.png", GraphicItemLayer::GUI_LAYER);
 	auto addSectionBut = mge::createButton(FPoint(), std::move(buttonImage));
-	addSectionBut->setOnLMBClick([this]() {addSectionButton(); });
+	addSectionBut->setOnLMBClick([this]() {onAddSection(); });
 	addSectionBut->setDefaultButtonColor(DEF_GRAY_COLOR);
 	addSectionBut->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	addSectionBut->setAlignment(GuiAlign::MiddleCenter);
@@ -64,42 +69,31 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	getSectionSizer(); //initialize
 }
 
-void SectionHandler::addSectionButton()
+void SectionHandler::onAddSection(const std::string& name)
 {
 	_ASSERT(m_sectionSizer);
 	if (!m_sectionSizer)
 		getSectionSizer(); //initialize if not exists
 
-	std::string exePath = mgeCore::getExecutablePath();
-
 	if (m_sectionAddWindow.expired())
 		createSectionWindow();
 
-	if (!m_leftArrowBackground)
-		createArrowButton(LEFT_ARROW_BUTTON);
+	static size_t tempCounter = 0;
+	std::string tempName = name + std::to_string(++tempCounter);
 
-	if (m_rightArrowBackground)
-		mge::destroyWidget(std::move(m_rightArrowBackground));
+	createNewSection(tempName);
 
-	auto invisFrameAroundButton = mge::createFrame(FPoint(), SECTION_SIZE);
-	invisFrameAroundButton->setMaxSize(SECTION_SIZE);
-	invisFrameAroundButton->setMinSize(SECTION_SIZE);
-	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
-	m_sectionSizer->addWidget(invisFrameAroundButton);
+	const size_t maxCount = getMaxSectionCount();
+	if (maxCount == 0 || maxCount == m_sectionButtons.size())
+	{
+		checkIfCreateArrowButtons();
+		return;
+	}
 
-	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
-	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
-	buttonPart->addTextToButton("Nedefinovano", 14);
-	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
-	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
-	buttonPart->setAlignment(GuiAlign::MiddleCenter);
-	invisFrameAroundButton->addWidget(buttonPart);
-
-	createArrowButton(RIGHT_ARROW_BUTTON);
+	createSectionButton(tempName);
 
 	_ASSERT(!m_parentSizer.expired());
-	if (auto parent = m_parentSizer.lock())
+	if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
 		parent->layout();
 }
 
@@ -130,7 +124,44 @@ std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
 
 void SectionHandler::onResize()
 {
+	auto maxSectionSize = getMaxSectionSize();
+	for (auto& weakBut : m_sectionButtons)
+	{
+		if (auto but = weakBut.lock())
+		{
+			if (auto parentFrame = std::dynamic_pointer_cast<MgeFrame>(but->getParent()))
+			{
+				parentFrame->setSize(maxSectionSize);
+				parentFrame->setMaxSize(maxSectionSize);
+			}
+		}
+	}
 
+	_ASSERT(!m_parentSizer.expired());
+	if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
+		parent->layout();
+}
+
+void SectionHandler::checkIfCreateArrowButtons()
+{
+	bool layout = false;
+	if (!m_leftArrowBackground)
+	{
+		createArrowButton(LEFT_ARROW_BUTTON);
+		layout = true;
+	}
+
+	if (!m_rightArrowBackground)
+	{
+		createArrowButton(RIGHT_ARROW_BUTTON);
+		layout = true;
+	}
+
+	if (layout)
+	{
+		if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
+			parent->layout();
+	}
 }
 
 void SectionHandler::createArrowButton(bool leftArrow)
@@ -144,15 +175,18 @@ void SectionHandler::createArrowButton(bool leftArrow)
 		path += (leftArrow) ? "\\images\\arrow_l.png" : "\\images\\arrow_r.png";
 
 		MgeImage buttonImage = MgeImage::loadTexture(path, GraphicItemLayer::GUI_LAYER);
-		ISize imgSize = buttonImage.getSize();
 
-		arrowBackground = mge::createFrame(FPoint(), ISize(imgSize.width + 10, SECTION_SIZE.height));
-		arrowBackground->setMaxSize(ISize(imgSize.width + 10, SECTION_SIZE.height));
-		arrowBackground->setMinSize(ISize(imgSize.width + 10, SECTION_SIZE.height));
+		arrowBackground = mge::createFrame(FPoint(), ARROW_BUT_SIZE);
+		arrowBackground->setMaxSize(ARROW_BUT_SIZE);
+		arrowBackground->setMinSize(ARROW_BUT_SIZE);
 		arrowBackground->setColor(INVISIBLE_COLOR);
+		ISize imgSize = buttonImage.getSize();
+		_ASSERT(ARROW_BUT_SIZE == ISize(imgSize.width + 10, imgSize.height));
+
+		constexpr size_t firstIndex = 0;
 
 		if (leftArrow)
-			m_sectionSizer->addWidget(arrowBackground);
+			m_sectionSizer->addWidget(arrowBackground, firstIndex);
 		else if (auto parentOfSizer = std::dynamic_pointer_cast<MgeWidget>(m_sectionSizer->getParent()))
 		{
 			arrowBackground->setAlignment(GuiAlign::MiddleRight);
@@ -169,6 +203,11 @@ void SectionHandler::createArrowButton(bool leftArrow)
 		arrowBut->setDefaultButtonColor(DEF_GRAY_COLOR);
 		arrowBut->setMouseOverButtonColor(DEF_BLUE_COLOR);
 		arrowBut->setAlignment((leftArrow) ? GuiAlign::MiddleRight : GuiAlign::MiddleLeft);
+
+		if (leftArrow)
+			arrowBut->setOnLMBClick([this]() {onLeftArrowClick(); });
+		else
+			arrowBut->setOnLMBClick([this]() {onRightArrowClick(); });
 
 		arrowBackground->addWidget(arrowBut);
 	}
@@ -196,7 +235,7 @@ void SectionHandler::createSectionWindow()
 	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
 	closeButton->setAlignment(GuiAlign::TopRight);
 	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
-	closeButton->addTextToButton("X", 10, GuiAlign::MiddleCenter, MgeColor(255, 50, 50));
+	closeButton->setButtonText("X", 10, GuiAlign::MiddleCenter, MgeColor(255, 50, 50));
 	windowBackground->addWidget(closeButton);
 
 	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS));
@@ -213,3 +252,137 @@ void SectionHandler::createSectionWindow()
 	if (winParent)
 		winParent->addWidget(sectionWindow);
 }
+
+void SectionHandler::createSectionButton(const std::string& name)
+{
+	std::string exePath = mgeCore::getExecutablePath();
+
+	auto maxSectionSize = getMaxSectionSize();
+
+	auto invisFrameAroundButton = mge::createFrame(FPoint(), ISize(1, 1));
+	invisFrameAroundButton->setMaxSize(maxSectionSize);
+	invisFrameAroundButton->setMinSize(SECTION_SIZE);
+	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
+
+	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
+	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
+
+	buttonPart->setButtonText(name, 14, GuiAlign::MiddleCenter);
+	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
+	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
+	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
+
+	auto buttonClickLambda = [this, name, buttonId = buttonPart->getId()]()
+		{ sendEvent(SectionButtonClickEvent(buttonId)); };
+
+	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
+	buttonPart->setAlignment(GuiAlign::MiddleCenter);
+
+	m_sectionButtons.push_back(buttonPart);
+	invisFrameAroundButton->addWidget(buttonPart);
+
+	m_sectionSizer->addWidget(invisFrameAroundButton);
+}
+
+void SectionHandler::createNewSection(const std::string& name)
+{
+	m_sections.emplace_back(std::make_unique<Section>(name));
+}
+
+void SectionHandler::updateAllButtonNames()
+{
+	_ASSERT(m_sections.size() >= m_sectionButtons.size());
+	_ASSERT(m_firstVisibleSectionIndex < m_sections.size());
+	if (m_sections.size() < m_sectionButtons.size() || m_firstVisibleSectionIndex >= m_sections.size())
+		return;
+
+	size_t maxCount = getMaxSectionCount();
+	size_t buttonIndex = 0;
+
+	for (size_t sectionIndex = m_firstVisibleSectionIndex; sectionIndex < m_sections.size()
+		&& buttonIndex < maxCount; ++sectionIndex, ++buttonIndex)
+	{
+		const auto& section = m_sections[sectionIndex];
+		if (auto but = m_sectionButtons[buttonIndex].lock())
+		{
+			but->setButtonText(section->getName());
+			but->layout(); //new text size may be different, so we need to layout button again
+		}
+	}
+}
+
+void SectionHandler::onRightArrowClick()
+{
+	_ASSERT(m_sections.size() > 0);
+	size_t maxCount = getMaxSectionCount();
+	if (m_sections.size() > 0 && m_firstVisibleSectionIndex + maxCount < m_sections.size())
+	{
+		++m_firstVisibleSectionIndex;
+		updateAllButtonNames();
+	}
+}
+
+void SectionHandler::onLeftArrowClick()
+{
+	_ASSERT(m_sections.size() > 0);
+	if (m_sections.size() > 0 && m_firstVisibleSectionIndex > 0)
+	{
+		--m_firstVisibleSectionIndex;
+		updateAllButtonNames();
+	}
+}
+
+void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
+{
+	int x = 0;
+
+	for (auto& button : m_sectionButtons)
+	{
+		if (auto but = button.lock())
+		{
+			if (but->getId() == buttonId)
+			{
+				std::string buttonText = but->getButtonText();
+
+				buttonText = (buttonText == "abcde") ? "a" : "abcde";
+				but->setButtonText(buttonText);
+				break;
+			}
+		}
+	}
+}
+
+ISize SectionHandler::getMaxSectionSize() const
+{
+	_ASSERT(m_sectionSizer);
+	if (!m_sectionSizer)
+		return SECTION_SIZE;
+
+	static_assert(SECTION_SIZE.width > 0);
+
+	const auto size = m_sectionSizer->getSize();
+	const int availableWidth = size.width - 2 * ARROW_BUT_SIZE.width;
+	const size_t maxCount = getMaxSectionCount();
+	if (maxCount == 0)
+		return SECTION_SIZE;
+	const int usedWidth = (int)maxCount * SECTION_SIZE.width + 2 * ARROW_BUT_SIZE.width;
+	const int freeWidth = (std::max)(0, size.width - usedWidth);
+
+	return ISize(SECTION_SIZE.width + freeWidth / (int)maxCount, SECTION_SIZE.height);
+}
+
+size_t SectionHandler::getMaxSectionCount() const
+{
+	_ASSERT(m_sectionSizer);
+	if (!m_sectionSizer)
+		return 0;
+
+	static_assert(SECTION_SIZE.width > 0);
+
+	const auto size = m_sectionSizer->getSize();
+	const int availableWidth = size.width - 2 * ARROW_BUT_SIZE.width;
+	return (std::max)(1, availableWidth / SECTION_SIZE.width);
+}
+
+//due to use unique_ptr on Section, we need to define destructor in cpp file to avoid incomplete type error
+SectionHandler::~SectionHandler() = default;
