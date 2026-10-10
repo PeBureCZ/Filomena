@@ -10,7 +10,7 @@
 
 class MgeSizer;
 class MgeFrame;
-class MgeWindow;
+class AddWindow;
 class MgeButton;
 class Section;
 
@@ -39,7 +39,6 @@ private:
 	void createSectionWindow();
 	void createSectionButton(const std::string& name);
 	void createNewSection(const std::string& name);
-	void onTextKeyEntered(const std::string_view utf8Char);
 	void makeLayout();
 
 	void onRightArrowClick();
@@ -66,6 +65,6 @@ private:
 	std::shared_ptr<MgeSizer> m_sectionSizer;
 	std::shared_ptr<MgeFrame> m_rightArrowBackground;
 	std::shared_ptr<MgeFrame> m_leftArrowBackground;
-	std::weak_ptr<MgeWindow> m_sectionAddWindow;
+	std::weak_ptr<AddWindow> m_sectionAddWindow;
 };
 

@@ -3,10 +3,10 @@
 #include "MgeButton.h"
 #include "BasicShapes.h"
 #include "MgeSizer.h"
-#include "MgeWindow.h"	
 #include "MgeTextFrame.h"
 #include "Definitions.h"
 #include "GlobalFunctions.h"
+#include "AddWindow.h"
 #include "Section.h"
 #include "Events.h"
 #include "GlobalEvents.h"
@@ -21,7 +21,6 @@ SectionHandler::SectionHandler()
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<SectionButtonClickEvent>([this](const SectionButtonClickEvent& event) { onSectionButtonClick(event.buttonId); });
-	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -36,7 +35,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 	const std::string LIST_NAME_TEMP = "2026";
 
-	auto topListBar = mge::createTextFrame(FPoint(), ISize(1, 1));
+	auto topListBar = mge::createTextFrame(FPoint(), ISize(1, 1), "");
 	mainScreenSizer->addWidget(topListBar);
 	topListBar->setMinSize(ISize(1, TOP_BAR_HEIGHT));
 	topListBar->setMaxSize(ISize(MAX_SIZE, TOP_BAR_HEIGHT));
@@ -191,42 +190,12 @@ void SectionHandler::createArrowButton(bool leftArrow)
 
 void SectionHandler::createSectionWindow()
 {
-	_ASSERT(m_sectionAddWindow.expired() && !m_parentSizer.expired());
-
-	if (m_parentSizer.expired())
-		return;
-
-	constexpr int HEADER_HEIGHT_PXLS = 30;
-	constexpr int WIN_WIDTH_PXLS = 300;
-	constexpr int WIN_height_PXLS = 180;
-
-	auto windowBackground = mge::createFrame(FPoint(), ISize(WIN_WIDTH_PXLS, WIN_height_PXLS), GraphicItemLayer::WINDOW_LAYER);
-	windowBackground->setColor(255, 255, 255);
-	windowBackground->setBorder(BorderSide::All, 2, MgeColor(200,200,200));
-
-	auto blockFrame = mge::createFrame(FPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS), GraphicItemLayer::WINDOW_LAYER);
-	blockFrame->setColor(230,230,230);
-	windowBackground->addWidget(blockFrame);
-
-	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
-	closeButton->setAlignment(GuiAlign::TopRight);
-	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
-	closeButton->setButtonText("X", 10, GuiAlign::MiddleCenter, MgeColor(255, 50, 50));
-	windowBackground->addWidget(closeButton);
-
-	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(WIN_WIDTH_PXLS, HEADER_HEIGHT_PXLS));
-	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
-
-	auto sectionWindow = mge::createCustomWindow(std::move(windowBackground), std::move(snapCollision), closeButton);
-	sectionWindow->setAbsolutePosition(FPoint(100, 100));
-	m_sectionAddWindow = sectionWindow;
-
-	sectionWindow->layout();
-
+	auto newAddWindow = std::make_shared<AddSectionWindow>();
+	m_sectionAddWindow = newAddWindow;
 	auto winParent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent());
 	_ASSERT(winParent);
 	if (winParent)
-		winParent->addWidget(sectionWindow);
+		winParent->addWidget(std::move(newAddWindow));
 }
 
 void SectionHandler::createSectionButton(const std::string& name)
@@ -270,14 +239,6 @@ void SectionHandler::createSectionButton(const std::string& name)
 void SectionHandler::createNewSection(const std::string& name)
 {
 	m_sections.emplace_back(std::make_unique<Section>(name));
-}
-
-void SectionHandler::onTextKeyEntered(const std::string_view utf8Char)
-{
-	if (m_sectionGuiElements.size() > 0)
-	{
-		//not yet
-	}
 }
 
 void SectionHandler::makeLayout()

@@ -1,0 +1,77 @@
+#include "addWindow.h"
+
+#include "MgeButton.h"
+#include "Definitions.h"
+#include "MgeTextFrame.h"
+
+AddWindow::AddWindow(const ISize& size)
+	: MgeWindow(FPoint(200, 200), size) //is defined during initialisation
+{
+
+}
+
+void AddWindow::initialize() noexcept
+{
+	auto winParent = std::dynamic_pointer_cast<MgeWidget>(getParent());
+	_ASSERT(winParent);
+	if (!winParent)
+		return;
+
+	constexpr int HEADER_HEIGHT_PXLS = 30;
+
+	auto size = getSize();
+	auto renderWinSize = ML_wrapper::getGlobalMlWrapper()->getRenderWindowSize();
+	setAbsolutePosition(IPoint(renderWinSize.width / 2 - size.width / 2, renderWinSize.height / 2 - size.height / 2).asFloat());
+
+	m_windowBackground = mge::createFrame(FPoint(), ISize(size.width, size.height), GraphicItemLayer::WINDOW_LAYER);
+	m_windowBackground->setColor(255, 255, 255);
+	m_windowBackground->setBorder(BorderSide::All, 2, MgeColor(200, 200, 200));
+	addWidget(m_windowBackground);
+
+	auto blockFrame = mge::createFrame(FPoint(), ISize(size.width, HEADER_HEIGHT_PXLS), GraphicItemLayer::WINDOW_LAYER);
+	m_windowBackground->addWidget(blockFrame);
+
+	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
+	closeButton->setAlignment(GuiAlign::TopRight);
+	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
+	closeButton->setButtonText("X", 10, GuiAlign::MiddleCenter, MgeColor(255, 50, 50));
+	m_windowBackground->addWidget(closeButton);
+	setCloseButton(closeButton);
+
+	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(size.width, HEADER_HEIGHT_PXLS));
+	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
+}
+
+AddSectionWindow::AddSectionWindow(const ISize& size)
+{
+	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
+}
+
+void AddSectionWindow::initialize() noexcept
+{
+	AddWindow::initialize();
+	if (m_windowBackground)
+	{
+		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat sekci", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
+		m_windowBackground->addWidget(headerTextFrame);
+
+		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
+		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240,240,240));
+		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
+		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
+		m_windowBackground->addWidget(m_textFrame);
+	}
+	layout();
+}
+
+void AddSectionWindow::onTextKeyEntered(const std::string& utf8Char)
+{
+	if (m_textFrame)
+	{
+		auto& textLines = m_textFrame->editTextLines();
+		if (textLines.size() == 0)
+			m_textFrame->addTextLine(utf8Char, m_textFrame->getDefaultNewTextSize());
+		else
+			textLines.front().appendText(utf8Char);
+	}
+}

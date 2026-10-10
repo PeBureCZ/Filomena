@@ -33,7 +33,7 @@ void ListScreen::initialize() noexcept
 			topItemMenuSizer->setMinSize(ISize(1, 80));
 			itemsAndSumSizer->addWidget(topItemMenuSizer);
 
-			auto budgetText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1));
+			auto budgetText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1), "");
 			budgetText->setColor(WHITE_COLOR);
 			budgetText->addTextLine("   Polozky:", 20);
 			budgetText->setBorder(BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
@@ -72,7 +72,7 @@ void ListScreen::initialize() noexcept
 		itemsPanel->setBorder(BorderSide::Bottom | BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 		itemsAndSumSizer->addWidget(itemsPanel);
 
-		auto sumText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1));
+		auto sumText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1), "");
 		auto id2 = sumText->getId();
 		sumText->setColor(WHITE_COLOR);
 		sumText->addTextLine("Suma: 9 845,- Kc", 35);
