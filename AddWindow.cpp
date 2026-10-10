@@ -3,6 +3,7 @@
 #include "MgeButton.h"
 #include "Definitions.h"
 #include "MgeTextFrame.h"
+#include "Events.h"
 
 AddWindow::AddWindow(const ISize& size)
 	: MgeWindow(FPoint(200, 200), size) //is defined during initialisation
@@ -60,6 +61,15 @@ void AddSectionWindow::initialize() noexcept
 		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
 		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
 		m_windowBackground->addWidget(m_textFrame);
+
+		std::string exePath = mgeCore::getExecutablePath();
+		MgeImage acceptImg = MgeImage::loadTexture(exePath + "\\images\\accept.png", GraphicItemLayer::WINDOW_LAYER);
+		auto acceptButton = mge::createButton(FPoint(-5.f, -5.f), std::move(acceptImg), GraphicItemLayer::WINDOW_LAYER);
+		acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
+		acceptButton->setMouseOverButtonColor(MgeColor(200, 255, 200));
+		acceptButton->setDefaultButtonColor(MgeColor(255,255,255));
+		acceptButton->setAlignment(GuiAlign::BottomRight);
+		m_windowBackground->addWidget(acceptButton);
 	}
 	layout();
 }
@@ -73,5 +83,21 @@ void AddSectionWindow::onTextKeyEntered(const std::string& utf8Char)
 			m_textFrame->addTextLine(utf8Char, m_textFrame->getDefaultNewTextSize());
 		else
 			textLines.front().appendText(utf8Char);
+	}
+}
+
+void AddSectionWindow::onAcceptClick()
+{
+	if (m_textFrame)
+	{
+		const auto& textLines = m_textFrame->getTextLines();
+		_ASSERT(textLines.size() >= 0);
+		if (textLines.size() == 0)
+			return;
+		const std::string name = textLines.front().getText();
+
+		_ASSERT(name.size() > 0); //not solved yet
+		if (name.size() > 0)
+			sendEvent(AcceptSectionNameEvent{ name });
 	}
 }

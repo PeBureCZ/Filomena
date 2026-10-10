@@ -44,6 +44,7 @@ private:
 	void onRightArrowClick();
 	void onLeftArrowClick();
 	void onSectionButtonClick(uintptr_t buttonId);
+	void onAcceptCreateSectionEvent(const std::string& newSectionName);
 	void updateAllSectionButtons();
 
 	[[nodiscard]] ISize getMaxSectionSize() const;

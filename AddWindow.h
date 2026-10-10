@@ -32,6 +32,8 @@ public:
 private:
     void onTextKeyEntered(const std::string& utf8Char);
 
+    void onAcceptClick();
+
     std::shared_ptr<MgeTextFrame> m_textFrame;
 };
 

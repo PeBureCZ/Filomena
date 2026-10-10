@@ -9,7 +9,6 @@
 #include "AddWindow.h"
 #include "Section.h"
 #include "Events.h"
-#include "GlobalEvents.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
@@ -21,6 +20,7 @@ SectionHandler::SectionHandler()
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<SectionButtonClickEvent>([this](const SectionButtonClickEvent& event) { onSectionButtonClick(event.buttonId); });
+	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent& event) { onAcceptCreateSectionEvent(event.m_sectionName); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -78,13 +78,6 @@ void SectionHandler::onAddSection(const std::string& name)
 
 	if (m_sectionAddWindow.expired())
 		createSectionWindow();
-
-	static size_t tempCounter = 0;
-	std::string tempName = name + std::to_string(++tempCounter);
-
-	createNewSection(tempName);
-	createSectionButton(tempName);
-	makeLayout();
 }
 
 std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
@@ -313,22 +306,31 @@ void SectionHandler::onLeftArrowClick()
 
 void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
 {
-	int x = 0;
-
 	for (auto& sectionElement : m_sectionGuiElements)
 	{
 		if (auto but = sectionElement.button.lock())
 		{
 			if (but->getId() == buttonId)
 			{
-				std::string buttonText = but->getButtonText();
-
-				buttonText = (buttonText == "abcde") ? "a" : "abcde";
-				but->setButtonText(buttonText);
+				//not yet
 				break;
 			}
 		}
 	}
+}
+
+void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionName)
+{
+	_ASSERT(newSectionName.size() > 0);
+
+	if (!m_sectionAddWindow.expired())
+	{
+		m_sectionAddWindow.lock()->closeWindow();
+		m_sectionAddWindow.reset(); //close window
+	}
+	createNewSection(newSectionName);
+	createSectionButton(newSectionName);
+	makeLayout();
 }
 
 ISize SectionHandler::getMaxSectionSize() const
