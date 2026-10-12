@@ -1,78 +1,80 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    <Filter Include="Handlers">
+      <UniqueIdentifier>{98d2c185-bdec-459d-a3e5-35d8a55dd53a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
+    <Filter Include="Common">
+      <UniqueIdentifier>{e4413693-36fd-45cf-bc9b-6a3b2662d0af}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Gui">
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
-    <Filter Include="Resource Files">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    <Filter Include="Main">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="FilomenaApp.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ListScreen.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="MainScreen.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="SectionHandler.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Definitions.h">
-      <Filter>Header Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CategoryHandler.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Handlers</Filter>
     </ClCompile>
     <ClCompile Include="ItemHandler.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Handlers</Filter>
     </ClCompile>
-    <ClCompile Include="Section.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="CategoryHandler.cpp">
+      <Filter>Handlers</Filter>
+    </ClCompile>
+    <ClCompile Include="BudgetElement.cpp">
+      <Filter>Handlers</Filter>
+    </ClCompile>
+    <ClCompile Include="Definitions.h">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
+    <ClCompile Include="MainScreen.cpp">
+      <Filter>Gui</Filter>
+    </ClCompile>
+    <ClCompile Include="ListScreen.cpp">
+      <Filter>Gui</Filter>
+    </ClCompile>
+    <ClCompile Include="FilomenaApp.cpp">
+      <Filter>Gui</Filter>
     </ClCompile>
     <ClCompile Include="AddWindow.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Gui</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">
-      <Filter>Header Files</Filter>
+      <Filter>Gui</Filter>
     </ClInclude>
     <ClInclude Include="ListScreen.h">
-      <Filter>Header Files</Filter>
+      <Filter>Gui</Filter>
     </ClInclude>
     <ClInclude Include="MainScreen.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="SectionHandler.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="CategoryHandler.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="ItemHandler.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Section.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Events.h">
-      <Filter>Header Files</Filter>
+      <Filter>Gui</Filter>
     </ClInclude>
     <ClInclude Include="AddWindow.h">
-      <Filter>Header Files</Filter>
+      <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="SectionHandler.h">
+      <Filter>Handlers</Filter>
+    </ClInclude>
+    <ClInclude Include="BudgetElement.h">
+      <Filter>Handlers</Filter>
+    </ClInclude>
+    <ClInclude Include="Events.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="ItemHandler.h">
+      <Filter>Handlers</Filter>
+    </ClInclude>
+    <ClInclude Include="CategoryHandler.h">
+      <Filter>Handlers</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

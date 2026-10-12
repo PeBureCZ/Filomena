@@ -33,9 +33,10 @@ void ListScreen::initialize() noexcept
 			topItemMenuSizer->setMinSize(ISize(1, 80));
 			itemsAndSumSizer->addWidget(topItemMenuSizer);
 
-			auto budgetText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1), "");
+			auto budgetText = mge::createTextFrame(FPoint(), ISize(1, 1), L"Položky:", 35);
+			budgetText->setMinSize(ISize(20,10));
+			budgetText->setPadding(10, 10);
 			budgetText->setColor(WHITE_COLOR);
-			budgetText->addTextLine("   Polozky:", 20);
 			budgetText->setBorder(BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 			topItemMenuSizer->addWidget(budgetText);
 
@@ -46,14 +47,14 @@ void ListScreen::initialize() noexcept
 			addButtonItemInvisBorder->setBorder(BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 			topItemMenuSizer->addWidget(addButtonItemInvisBorder);
 
-			MgeImage addItemButImage = MgeImage::loadTexture(exePath + "\\images\\plus_button_s.png", GraphicItemLayer::GUI_LAYER);
+			MgeImage addItemButImage = MgeImage::loadImageFromDefaultFolder("plus_button_s", GraphicItemLayer::GUI_LAYER); 
 			auto budgetAddItemButton = mge::createButton(FPoint(), std::move(addItemButImage));
 			budgetAddItemButton->setAlignment(GuiAlign::MiddleLeft);
 			budgetAddItemButton->setDefaultButtonColor(DEF_GRAY_COLOR);
 			budgetAddItemButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
 			addButtonItemInvisBorder->addWidget(budgetAddItemButton);
 
-			MgeImage refItemButImage = MgeImage::loadTexture(exePath + "\\images\\ref_button_s.png", GraphicItemLayer::GUI_LAYER);
+			MgeImage refItemButImage = MgeImage::loadImageFromDefaultFolder("ref_button_s", GraphicItemLayer::GUI_LAYER); 
 			auto refItemButton = mge::createButton(FPoint(), std::move(refItemButImage));
 			refItemButton->setAlignment(GuiAlign::MiddleRight);
 			refItemButton->setDefaultButtonColor(DEF_GRAY_COLOR);
@@ -76,6 +77,7 @@ void ListScreen::initialize() noexcept
 		auto id2 = sumText->getId();
 		sumText->setColor(WHITE_COLOR);
 		sumText->addTextLine("Suma: 9 845,- Kc", 35);
+		sumText->setPadding(10,10);
 		sumText->setMinSize(ISize(1, 80));
 		sumText->setMaxSize(ISize(MAX_SIZE, 80));
 

@@ -17,23 +17,29 @@ public:
     void initialize() noexcept override;
 
 protected:
+    void onTextKeyEntered(const std::string& utf8Char);
+    virtual void onAcceptClick() = 0;
+
+    std::shared_ptr<MgeTextFrame> m_textFrame;
     mge::Frame m_windowBackground;
-
-private:
-
 };
 
 class AddSectionWindow : public AddWindow
 {
 public:
     AddSectionWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
-
+    void onAcceptClick() override;
     void initialize() noexcept override;
+
 private:
-    void onTextKeyEntered(const std::string& utf8Char);
 
-    void onAcceptClick();
+};
 
-    std::shared_ptr<MgeTextFrame> m_textFrame;
+class AddCategoryWindow : public AddWindow
+{
+public:
+    AddCategoryWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
+    void onAcceptClick() override;
+    void initialize() noexcept override;
 };
 

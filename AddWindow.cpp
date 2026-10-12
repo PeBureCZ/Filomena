@@ -39,42 +39,19 @@ void AddWindow::initialize() noexcept
 	m_windowBackground->addWidget(closeButton);
 	setCloseButton(closeButton);
 
+	MgeImage acceptImg = MgeImage::loadImageFromDefaultFolder("accept", GraphicItemLayer::WINDOW_LAYER);
+	auto acceptButton = mge::createButton(FPoint(-5.f, -5.f), std::move(acceptImg), GraphicItemLayer::WINDOW_LAYER);
+	acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
+	acceptButton->setMouseOverButtonColor(MgeColor(200, 255, 200));
+	acceptButton->setDefaultButtonColor(MgeColor(255, 255, 255));
+	acceptButton->setAlignment(GuiAlign::BottomRight);
+	m_windowBackground->addWidget(acceptButton);
+
 	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(size.width, HEADER_HEIGHT_PXLS));
 	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
 }
 
-AddSectionWindow::AddSectionWindow(const ISize& size)
-{
-	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
-}
-
-void AddSectionWindow::initialize() noexcept
-{
-	AddWindow::initialize();
-	if (m_windowBackground)
-	{
-		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat sekci", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
-		m_windowBackground->addWidget(headerTextFrame);
-
-		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
-		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240,240,240));
-		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
-		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
-		m_windowBackground->addWidget(m_textFrame);
-
-		std::string exePath = mgeCore::getExecutablePath();
-		MgeImage acceptImg = MgeImage::loadTexture(exePath + "\\images\\accept.png", GraphicItemLayer::WINDOW_LAYER);
-		auto acceptButton = mge::createButton(FPoint(-5.f, -5.f), std::move(acceptImg), GraphicItemLayer::WINDOW_LAYER);
-		acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
-		acceptButton->setMouseOverButtonColor(MgeColor(200, 255, 200));
-		acceptButton->setDefaultButtonColor(MgeColor(255,255,255));
-		acceptButton->setAlignment(GuiAlign::BottomRight);
-		m_windowBackground->addWidget(acceptButton);
-	}
-	layout();
-}
-
-void AddSectionWindow::onTextKeyEntered(const std::string& utf8Char)
+void AddWindow::onTextKeyEntered(const std::string& utf8Char)
 {
 	if (m_textFrame)
 	{
@@ -84,6 +61,11 @@ void AddSectionWindow::onTextKeyEntered(const std::string& utf8Char)
 		else
 			textLines.front().appendText(utf8Char);
 	}
+}
+
+AddSectionWindow::AddSectionWindow(const ISize& size)
+{
+	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
 }
 
 void AddSectionWindow::onAcceptClick()
@@ -101,3 +83,59 @@ void AddSectionWindow::onAcceptClick()
 			sendEvent(AcceptSectionNameEvent{ name });
 	}
 }
+
+void AddSectionWindow::initialize() noexcept
+{
+	AddWindow::initialize();
+	if (m_windowBackground)
+	{
+		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat sekci", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
+		m_windowBackground->addWidget(headerTextFrame);
+
+		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
+		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240,240,240));
+		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
+		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
+		m_windowBackground->addWidget(m_textFrame);
+	}
+	layout();
+}
+
+AddCategoryWindow::AddCategoryWindow(const ISize& size)
+{
+	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
+}
+
+void AddCategoryWindow::onAcceptClick()
+{
+	if (m_textFrame)
+	{
+		const auto& textLines = m_textFrame->getTextLines();
+		_ASSERT(textLines.size() >= 0);
+		if (textLines.size() == 0)
+			return;
+		const std::string name = textLines.front().getText();
+
+		_ASSERT(name.size() > 0); //not solved yet
+		if (name.size() > 0)
+			sendEvent(AcceptCategoryNameEvent{ name });
+	}
+}
+
+void AddCategoryWindow::initialize() noexcept
+{
+	AddWindow::initialize();
+	if (m_windowBackground)
+	{
+		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat kategorii", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
+		m_windowBackground->addWidget(headerTextFrame);
+
+		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
+		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240, 240, 240));
+		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
+		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
+		m_windowBackground->addWidget(m_textFrame);
+	}
+	layout();
+}
+

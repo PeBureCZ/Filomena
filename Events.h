@@ -7,7 +7,8 @@
 enum CustomEventType
 {
     SectionEvent = MgeEventType::lastMgeReserved + 1,
-    AcceptSectionName
+    AcceptSectionName,
+    AcceptCategoryName,
 };
 
 struct SectionButtonClickEvent
@@ -26,4 +27,14 @@ struct AcceptSectionNameEvent
     {}
     MGE_EVENT_TYPE = AcceptSectionName;
     std::string m_sectionName; //utf8
+};
+
+struct AcceptCategoryNameEvent
+{
+    AcceptCategoryNameEvent(const std::string& categoryName_utf8)
+        : m_categoryName(categoryName_utf8)
+    {
+    }
+    MGE_EVENT_TYPE = AcceptCategoryName;
+    std::string m_categoryName; //utf8
 };

@@ -12,7 +12,7 @@ class MgeSizer;
 class MgeFrame;
 class AddWindow;
 class MgeButton;
-class Section;
+class BudgetElement;
 
 class SectionHandler : public MgeActor
 {
@@ -52,7 +52,7 @@ private:
 
 	size_t m_firstVisibleSectionIndex = 0;
 
-	std::vector<std::unique_ptr<Section>> m_sections;
+	std::vector<std::unique_ptr<BudgetElement>> m_sections;
 
 	struct SectionElement
 	{

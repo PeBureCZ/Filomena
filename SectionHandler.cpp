@@ -7,7 +7,7 @@
 #include "Definitions.h"
 #include "GlobalFunctions.h"
 #include "AddWindow.h"
-#include "Section.h"
+#include "BudgetElement.h"
 #include "Events.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
@@ -31,8 +31,6 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 	m_parentSizer = mainScreenSizer;
 
-	std::string exePath = mgeCore::getExecutablePath();
-
 	const std::string LIST_NAME_TEMP = "2026";
 
 	auto topListBar = mge::createTextFrame(FPoint(), ISize(1, 1), "");
@@ -46,7 +44,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	auto sectionButtonInvisBorder = mge::createFrame(FPoint(-10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
 	sectionButtonInvisBorder->setColor(0, 0, 0, 0);
 	sectionButtonInvisBorder->setAlignment(GuiAlign::MiddleRight);
-	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\plus_button.png", GraphicItemLayer::GUI_LAYER);
+	MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder("plus_button", GraphicItemLayer::GUI_LAYER); 
 	auto addSectionBut = mge::createButton(FPoint(), std::move(buttonImage));
 	addSectionBut->setOnLMBClick([this]() {onAddSection(); });
 	addSectionBut->setDefaultButtonColor(DEF_GRAY_COLOR);
@@ -58,7 +56,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	auto referenceButtonInvisBorder = mge::createFrame(FPoint(-80.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
 	referenceButtonInvisBorder->setColor(0, 0, 0, 0);
 	referenceButtonInvisBorder->setAlignment(GuiAlign::MiddleRight);
-	MgeImage buttonReferenceImage = MgeImage::loadTexture(exePath + "\\images\\ref_button.png", GraphicItemLayer::GUI_LAYER);
+	MgeImage buttonReferenceImage = MgeImage::loadImageFromDefaultFolder("ref_button", GraphicItemLayer::GUI_LAYER);
 	auto addReferenceButton = mge::createButton(FPoint(), std::move(buttonReferenceImage));
 	addReferenceButton->setColor(WHITE_COLOR);
 	addReferenceButton->setDefaultButtonColor(DEF_GRAY_COLOR);
@@ -139,10 +137,7 @@ void SectionHandler::createArrowButton(bool leftArrow)
 	_ASSERT(!arrowBackground); //arrow but exist
 	if (!arrowBackground)
 	{
-		std::string path = mgeCore::getExecutablePath();
-		path += (leftArrow) ? "\\images\\arrow_l.png" : "\\images\\arrow_r.png";
-
-		MgeImage buttonImage = MgeImage::loadTexture(path, GraphicItemLayer::GUI_LAYER);
+		MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder((leftArrow) ? "arrow_l" : "arrow_r", GraphicItemLayer::GUI_LAYER);
 
 		arrowBackground = mge::createFrame(FPoint(), ARROW_BUT_SIZE);
 		arrowBackground->setMaxSize(ARROW_BUT_SIZE);
@@ -200,16 +195,13 @@ void SectionHandler::createSectionButton(const std::string& name)
 		return;
 	}
 
-	std::string exePath = mgeCore::getExecutablePath();
-
 	auto maxSectionSize = getMaxSectionSize();
-
 	auto invisFrameAroundButton = mge::createFrame(FPoint(), ISize(1, 1));
 	invisFrameAroundButton->setMaxSize(maxSectionSize);
 	invisFrameAroundButton->setMinSize(SECTION_SIZE);
 	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
 
-	MgeImage buttonImage = MgeImage::loadTexture(exePath + "\\images\\section_button.png", GraphicItemLayer::GUI_LAYER);
+	MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder("section_button", GraphicItemLayer::GUI_LAYER); 
 	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
 
 	buttonPart->setButtonText(name, 14, GuiAlign::MiddleCenter);
@@ -231,7 +223,7 @@ void SectionHandler::createSectionButton(const std::string& name)
 
 void SectionHandler::createNewSection(const std::string& name)
 {
-	m_sections.emplace_back(std::make_unique<Section>(name));
+	m_sections.emplace_back(std::make_unique<BudgetElement>(name));
 }
 
 void SectionHandler::makeLayout()
@@ -243,6 +235,9 @@ void SectionHandler::makeLayout()
 
 void SectionHandler::updateAllSectionButtons()
 {
+	if (m_sections.size() == 0)
+		return;
+
 	_ASSERT(m_sections.size() >= m_sectionGuiElements.size());
 	_ASSERT(m_firstVisibleSectionIndex < m_sections.size());
 	if (m_sections.size() < m_sectionGuiElements.size() || m_firstVisibleSectionIndex >= m_sections.size())
@@ -270,14 +265,17 @@ void SectionHandler::updateAllSectionButtons()
 		createArrowButtonsIfNeeded();
 
 	size_t buttonIndex = 0;
-
+	auto maxSectionElementSize = getMaxSectionSize();
 	for (size_t sectionIndex = m_firstVisibleSectionIndex; sectionIndex < m_sections.size()
 		&& buttonIndex < m_sectionGuiElements.size(); ++sectionIndex, ++buttonIndex)
 	{
 		const auto& section = m_sections[sectionIndex];
 
 		if (auto but = m_sectionGuiElements[buttonIndex].button.lock())
+		{
 			but->setButtonText(section->getName());
+			but->setMaxSize(maxSectionElementSize);
+		}
 	}
 
 	makeLayout();
@@ -342,7 +340,6 @@ ISize SectionHandler::getMaxSectionSize() const
 	static_assert(SECTION_SIZE.width > 0);
 
 	const auto size = m_sectionSizer->getSize();
-	const int availableWidth = size.width - 2 * ARROW_BUT_SIZE.width;
 	const size_t maxCount = getMaxSectionCount();
 	if (maxCount == 0)
 		return SECTION_SIZE;

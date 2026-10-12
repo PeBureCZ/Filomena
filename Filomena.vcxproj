@@ -141,7 +141,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="ListScreen.cpp" />
     <ClCompile Include="MainScreen.cpp" />
-    <ClCompile Include="Section.cpp" />
+    <ClCompile Include="BudgetElement.cpp" />
     <ClCompile Include="SectionHandler.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -152,7 +152,7 @@
     <ClInclude Include="ItemHandler.h" />
     <ClInclude Include="ListScreen.h" />
     <ClInclude Include="MainScreen.h" />
-    <ClInclude Include="Section.h" />
+    <ClInclude Include="BudgetElement.h" />
     <ClInclude Include="SectionHandler.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

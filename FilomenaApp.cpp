@@ -12,6 +12,10 @@
 FilomenaApp::FilomenaApp() : BaseApp()
 {
     mgeCore::setThisThreadAsMain();
+    namespace fs = std::filesystem;
+    fs::path executablePath = mgeCore::getExecutablePath();
+    fs::path imagePath = executablePath / ".." / ".." / "images";
+    MgeImage::setDefaultImageFolder(imagePath.string());
     CreateListScreen();
 }
 
