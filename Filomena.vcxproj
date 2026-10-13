@@ -128,7 +128,7 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE_core.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE_GUI.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\ML_wrapper.lib;$(SolutionDir)..\SFML_3.0.2\lib;sfml-graphics.lib;sfml-window.lib;sfml-system.lib</AdditionalDependencies>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE_core.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE_GUI.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\ML_wrapper.lib;sfml-graphics.lib;sfml-window.lib;sfml-system.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(SolutionDir)..\SFML_3.0.2\lib</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>

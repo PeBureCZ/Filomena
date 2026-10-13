@@ -9,13 +9,20 @@
 #include "ListScreen.h"
 #include "MlWrapper.h"
 
+
 FilomenaApp::FilomenaApp() : BaseApp()
 {
     mgeCore::setThisThreadAsMain();
     namespace fs = std::filesystem;
     fs::path executablePath = mgeCore::getExecutablePath();
+#define RELEASE_IN_BUILD_FOLDER
+#if defined _DEBUG || defined RELEASE_IN_BUILD_FOLDER
     fs::path imagePath = executablePath / ".." / ".." / "images";
     MgeImage::setDefaultImageFolder(imagePath.string());
+#else
+    executablePath += "\\images";
+    MgeImage::setDefaultImageFolder(executablePath.string());
+#endif
     CreateListScreen();
 }
 
