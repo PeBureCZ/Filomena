@@ -8,7 +8,7 @@
 AddWindow::AddWindow(const ISize& size)
 	: MgeWindow(FPoint(200, 200), size) //is defined during initialisation
 {
-
+	bindEvent<KeyPressEvent>([this](const KeyPressEvent& event) { onKeyClick(event); });
 }
 
 void AddWindow::initialize() noexcept
@@ -72,6 +72,12 @@ std::string AddWindow::getFiledText()
 	if (textLines.size() == 0)
 		return {};
 	return textLines.front().getText();
+}
+
+void AddWindow::onKeyClick(const KeyPressEvent& event)
+{
+	if (event.m_key == MgeKeys::MgeKey::Enter)
+		onAcceptClick();
 }
 
 AddSectionWindow::AddSectionWindow(const ISize& size)

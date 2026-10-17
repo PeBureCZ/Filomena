@@ -3,6 +3,8 @@
 
 #include <string>
 
+#include "Events.h"
+
 namespace AddWindowConstants
 {
     constexpr int WIN_WIDTH_PXLS = 400;
@@ -25,6 +27,7 @@ protected:
 
     std::shared_ptr<MgeTextFrame> m_textFrame;
     mge::Frame m_windowBackground;
+    void onKeyClick(const KeyPressEvent& event);
 };
 
 class AddSectionWindow : public AddWindow
@@ -35,7 +38,6 @@ public:
     void initialize() noexcept override;
 
 private:
-
 };
 
 class AddCategoryWindow : public AddWindow
@@ -44,6 +46,7 @@ public:
     AddCategoryWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
     void onAcceptClick() override;
     void initialize() noexcept override;
+private:
 };
 
 class AddItemWindow : public AddWindow

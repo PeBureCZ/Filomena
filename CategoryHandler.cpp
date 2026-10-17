@@ -6,8 +6,8 @@
 #include "GlobalFunctions.h"
 #include "BudgetElement.h"
 #include "AddWindow.h"
-#include "Events.h"
 #include "ItemHandler.h"
+#include "Events.h"
 
 constexpr ISize CATEGORY_BUT_SIZE = ISize(230, 78);
 constexpr int CATEGORY_MENU_HEIGHT = 36 + 10; //36 == img size, 10 == invis border size
@@ -19,7 +19,6 @@ CategoryHandler::CategoryHandler()
 	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName); }); 
 	bindEvent<CategoryButtonClickEvent>([this](const CategoryButtonClickEvent& event) { onCategoryButtonClick(event.buttonId); });
 	bindEvent<UpdateCategoriesEvent>([this](const UpdateCategoriesEvent&) { updateAllCategoryButtons(); });
-	
 }
 
 void CategoryHandler::createCategoryButton(const std::string& name)
