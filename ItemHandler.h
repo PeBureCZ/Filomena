@@ -1,6 +1,17 @@
 #pragma once
+#include <vector>
+#include <memory>
+#include <string>
 
 #include "MgeActor.h"
+#include "ItemRow.h"
+#include "SharedForHandlers.h"
+#include "ListData.h"
+
+class BudgetElement;
+class AddItemWindow;
+class MgeButton;
+class MgeSizer;
 
 class ItemHandler : public MgeActor
 {
@@ -11,10 +22,36 @@ public:
 	ItemHandler(ItemHandler&&) = delete;
 	ItemHandler& operator=(ItemHandler&) = delete;
 	ItemHandler& operator=(ItemHandler&&) = delete;
-	~ItemHandler() = default;
+	~ItemHandler();
+
+	void addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer);
 
 private:
 
 	void onResize();
+	void updateAllRows();
+	void makeLayout();
+
+	void createNewItem(const std::string& name);
+	void displayArrowButtons(bool visible);
+	void createAddItemWindow();
+	void onAcceptCreateItemEvent(const std::string& newItemName);
+
+	void onUpArrowClick();
+	void onDownArrowClick();
+
+	size_t m_firstVisibleItemRowIndex = 0;
+
+	std::vector<std::shared_ptr<ItemRow>> m_itemRows;
+
+	std::weak_ptr<AddItemWindow> m_itemAddWindow;
+	std::weak_ptr<MgeSizer> m_parentSizer;
+
+
+	std::shared_ptr<MgeSizer> m_itemsAndSumSizer;
+	std::shared_ptr<MgeSizer> m_itemSizer;
+	std::shared_ptr<MgeSizer> m_leftBar;
+	std::shared_ptr<MgeButton> m_arrowUpBut;
+	std::shared_ptr<MgeButton> m_arrowDownBut;
 };
 

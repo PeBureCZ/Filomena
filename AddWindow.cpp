@@ -63,6 +63,17 @@ void AddWindow::onTextKeyEntered(const std::string& utf8Char)
 	}
 }
 
+std::string AddWindow::getFiledText()
+{
+	if (!m_textFrame)
+		return {};
+	const auto& textLines = m_textFrame->getTextLines();
+	_ASSERT(textLines.size() >= 0);
+	if (textLines.size() == 0)
+		return {};
+	return textLines.front().getText();
+}
+
 AddSectionWindow::AddSectionWindow(const ISize& size)
 {
 	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
@@ -70,18 +81,10 @@ AddSectionWindow::AddSectionWindow(const ISize& size)
 
 void AddSectionWindow::onAcceptClick()
 {
-	if (m_textFrame)
-	{
-		const auto& textLines = m_textFrame->getTextLines();
-		_ASSERT(textLines.size() >= 0);
-		if (textLines.size() == 0)
-			return;
-		const std::string name = textLines.front().getText();
-
-		_ASSERT(name.size() > 0); //not solved yet
-		if (name.size() > 0)
-			sendEvent(AcceptSectionNameEvent{ name });
-	}
+	const std::string name = getFiledText();
+	_ASSERT(name.size() > 0); //not solved yet
+	if (name.size() > 0)
+		sendEvent(AcceptSectionNameEvent{ name });
 }
 
 void AddSectionWindow::initialize() noexcept
@@ -108,18 +111,10 @@ AddCategoryWindow::AddCategoryWindow(const ISize& size)
 
 void AddCategoryWindow::onAcceptClick()
 {
-	if (m_textFrame)
-	{
-		const auto& textLines = m_textFrame->getTextLines();
-		_ASSERT(textLines.size() >= 0);
-		if (textLines.size() == 0)
-			return;
-		const std::string name = textLines.front().getText();
-
-		_ASSERT(name.size() > 0); //not solved yet
-		if (name.size() > 0)
-			sendEvent(AcceptCategoryNameEvent{ name });
-	}
+	const std::string name = getFiledText();
+	_ASSERT(name.size() > 0); //not solved yet
+	if (name.size() > 0)
+		sendEvent(AcceptCategoryNameEvent{ name });
 }
 
 void AddCategoryWindow::initialize() noexcept
@@ -128,6 +123,36 @@ void AddCategoryWindow::initialize() noexcept
 	if (m_windowBackground)
 	{
 		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat kategorii", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
+		m_windowBackground->addWidget(headerTextFrame);
+
+		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
+		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240, 240, 240));
+		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
+		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
+		m_windowBackground->addWidget(m_textFrame);
+	}
+	layout();
+}
+
+AddItemWindow::AddItemWindow(const ISize& size)
+{
+	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
+}
+
+void AddItemWindow::onAcceptClick()
+{
+	const std::string name = getFiledText();
+	_ASSERT(name.size() > 0); //not solved yet
+	if (name.size() > 0)
+		sendEvent(AcceptItemNameEvent{ name });
+}
+
+void AddItemWindow::initialize() noexcept
+{
+	AddWindow::initialize();
+	if (m_windowBackground)
+	{
+		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat položku", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
 		m_windowBackground->addWidget(headerTextFrame);
 
 		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;

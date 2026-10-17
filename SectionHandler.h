@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "MgeActor.h"
+#include "SharedForHandlers.h"
 
 
 class MgeSizer;
@@ -46,21 +47,15 @@ private:
 	void onSectionButtonClick(uintptr_t buttonId);
 	void onAcceptCreateSectionEvent(const std::string& newSectionName);
 	void updateAllSectionButtons();
+	void resetActiveButton();
 
 	[[nodiscard]] ISize getMaxSectionSize() const;
 	[[nodiscard]] size_t getMaxSectionCount() const;
 
 	size_t m_firstVisibleSectionIndex = 0;
 
-	std::vector<std::unique_ptr<BudgetElement>> m_sections;
-
-	struct SectionElement
-	{
-		std::weak_ptr<MgeButton> button;
-		std::weak_ptr<MgeFrame> buttonParentBorder;
-	};
-
-	std::vector<SectionElement> m_sectionGuiElements;
+	std::vector<BudgetGuiElement> m_sectionGuiElements;
+	std::weak_ptr<MgeButton> m_activeSectionButton;
 
 	std::weak_ptr<MgeSizer> m_parentSizer;
 	std::shared_ptr<MgeSizer> m_sectionSizer;

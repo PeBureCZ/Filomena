@@ -9,6 +9,7 @@
 #include "AddWindow.h"
 #include "BudgetElement.h"
 #include "Events.h"
+#include "ListData.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
@@ -223,7 +224,8 @@ void SectionHandler::createSectionButton(const std::string& name)
 
 void SectionHandler::createNewSection(const std::string& name)
 {
-	m_sections.emplace_back(std::make_unique<BudgetElement>(name));
+	auto listData = Filomena::getSafeListData();
+	listData->editElements().emplace_back(std::make_unique<BudgetElement>(name, BudgetElement::ElemendType::Section));
 }
 
 void SectionHandler::makeLayout()
@@ -235,20 +237,36 @@ void SectionHandler::makeLayout()
 
 void SectionHandler::updateAllSectionButtons()
 {
-	if (m_sections.size() == 0)
+	auto listDataPtr = Filomena::getSafeListData();
+	BudgetElements& sections = listDataPtr->editElements();
+	if (sections.size() == 0)
 		return;
 
-	_ASSERT(m_sections.size() >= m_sectionGuiElements.size());
-	_ASSERT(m_firstVisibleSectionIndex < m_sections.size());
-	if (m_sections.size() < m_sectionGuiElements.size() || m_firstVisibleSectionIndex >= m_sections.size())
+	_ASSERT(sections.size() >= m_sectionGuiElements.size());
+	_ASSERT(m_firstVisibleSectionIndex < sections.size());
+	if (sections.size() < m_sectionGuiElements.size() || m_firstVisibleSectionIndex >= sections.size())
 		return;
 
 	size_t maxCount = getMaxSectionCount();
-	if (maxCount > m_sectionGuiElements.size() && m_sectionGuiElements.size() < m_sections.size())
+
+	if (m_firstVisibleSectionIndex + m_sectionGuiElements.size() >= sections.size())
+	{
+		if (m_sectionGuiElements.size() < m_firstVisibleSectionIndex)
+			m_firstVisibleSectionIndex -= (maxCount - m_sectionGuiElements.size());
+		else if (m_firstVisibleSectionIndex + maxCount >= sections.size() && sections.size() > maxCount)
+			m_firstVisibleSectionIndex = sections.size() - maxCount;
+		else if (sections.size() <= maxCount)
+			m_firstVisibleSectionIndex = 0;
+	}
+
+	if (maxCount > m_sectionGuiElements.size() && m_sectionGuiElements.size() < sections.size())
 	{
 		if (m_rightArrowBackground)
 			mge::destroyActor(std::move(m_rightArrowBackground));
-		while (m_sectionGuiElements.size() < maxCount && m_sectionGuiElements.size() < m_sections.size())
+		if (m_leftArrowBackground)
+			mge::destroyActor(std::move(m_leftArrowBackground));
+		
+		while (m_sectionGuiElements.size() < maxCount && m_sectionGuiElements.size() < sections.size())
 			createSectionButton("");
 	}
 	else if (maxCount < m_sectionGuiElements.size())
@@ -264,12 +282,14 @@ void SectionHandler::updateAllSectionButtons()
 	if (maxCount == m_sectionGuiElements.size())
 		createArrowButtonsIfNeeded();
 
+	resetActiveButton();
+
 	size_t buttonIndex = 0;
 	auto maxSectionElementSize = getMaxSectionSize();
-	for (size_t sectionIndex = m_firstVisibleSectionIndex; sectionIndex < m_sections.size()
+	for (size_t sectionIndex = m_firstVisibleSectionIndex; sectionIndex < sections.size()
 		&& buttonIndex < m_sectionGuiElements.size(); ++sectionIndex, ++buttonIndex)
 	{
-		const auto& section = m_sections[sectionIndex];
+		const auto& section = sections[sectionIndex];
 
 		if (auto but = m_sectionGuiElements[buttonIndex].button.lock())
 		{
@@ -281,11 +301,53 @@ void SectionHandler::updateAllSectionButtons()
 	makeLayout();
 }
 
+void SectionHandler::resetActiveButton()
+{
+	auto list = Filomena::getSafeListData();
+
+	//button color
+	auto activeSectionIndex_opt = list->getActiveSectionIndex();
+	if (!activeSectionIndex_opt)
+	{
+		if (auto activeSectionButton = m_activeSectionButton.lock())
+		{
+			activeSectionButton->setColor(DEF_GRAY_COLOR);
+			activeSectionButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+		}
+		m_activeSectionButton.reset();
+		return;
+	}
+	else if (activeSectionIndex_opt.value() <= m_firstVisibleSectionIndex + m_sectionGuiElements.size())
+	{
+		if (auto activeSectionButton = m_activeSectionButton.lock())
+		{
+			activeSectionButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+			activeSectionButton->setColor(DEF_GRAY_COLOR);
+		}
+		if (activeSectionIndex_opt.value() >= m_firstVisibleSectionIndex
+			&& activeSectionIndex_opt.value() - m_firstVisibleSectionIndex < m_sectionGuiElements.size())
+		{
+			m_activeSectionButton = m_sectionGuiElements[activeSectionIndex_opt.value() - m_firstVisibleSectionIndex].button;
+			_ASSERT(!m_activeSectionButton.expired());
+			if (auto actualButton = m_activeSectionButton.lock())
+			{
+				actualButton->setDefaultButtonColor(DEF_BLUE_COLOR);
+				actualButton->setColor(DEF_BLUE_COLOR);
+			}
+		}
+		//else -> out of range
+	}
+	else if (auto activeSectionButton = m_activeSectionButton.lock())
+		m_activeSectionButton.reset();
+}
+
 void SectionHandler::onRightArrowClick()
 {
-	_ASSERT(m_sections.size() > 0);
+	auto listDataPtr = Filomena::getSafeListData();
+	const BudgetElements& sections = listDataPtr->getElements();
+	_ASSERT(sections.size() > 0);
 	size_t maxCount = getMaxSectionCount();
-	if (m_sections.size() > 0 && m_firstVisibleSectionIndex + maxCount < m_sections.size())
+	if (sections.size() > 0 && m_firstVisibleSectionIndex + maxCount < sections.size())
 	{
 		++m_firstVisibleSectionIndex;
 		updateAllSectionButtons();
@@ -294,8 +356,10 @@ void SectionHandler::onRightArrowClick()
 
 void SectionHandler::onLeftArrowClick()
 {
-	_ASSERT(m_sections.size() > 0);
-	if (m_sections.size() > 0 && m_firstVisibleSectionIndex > 0)
+	auto listDataPtr = Filomena::getSafeListData();
+	const BudgetElements& sections = listDataPtr->getElements();
+	_ASSERT(sections.size() > 0);
+	if (sections.size() > 0 && m_firstVisibleSectionIndex > 0)
 	{
 		--m_firstVisibleSectionIndex;
 		updateAllSectionButtons();
@@ -304,16 +368,33 @@ void SectionHandler::onLeftArrowClick()
 
 void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
 {
+	size_t actualButtonIndex = 0;
 	for (auto& sectionElement : m_sectionGuiElements)
 	{
 		if (auto but = sectionElement.button.lock())
 		{
-			if (but->getId() == buttonId)
+			if (but->getId() != buttonId)
 			{
-				//not yet
-				break;
+				++actualButtonIndex;
+				continue;
 			}
+
+			if (auto previousButton = m_activeSectionButton.lock())
+			{
+				previousButton->setColor(DEF_GRAY_COLOR);
+				previousButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+			}
+			but->setColor(DEF_BLUE_COLOR);
+			but->setDefaultButtonColor(DEF_BLUE_COLOR);
+			m_activeSectionButton = but;
+			auto list = Filomena::getSafeListData();
+			size_t sectionIndex = m_firstVisibleSectionIndex + actualButtonIndex;
+			list->setActiveSection(sectionIndex);
+			sendEvent(UpdateCategoriesEvent());
+			break;
 		}
+		_ASSERT(false); //wrong behavior
+		++actualButtonIndex;
 	}
 }
 

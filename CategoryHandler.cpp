@@ -7,6 +7,7 @@
 #include "BudgetElement.h"
 #include "AddWindow.h"
 #include "Events.h"
+#include "ItemHandler.h"
 
 constexpr ISize CATEGORY_BUT_SIZE = ISize(230, 78);
 constexpr int CATEGORY_MENU_HEIGHT = 36 + 10; //36 == img size, 10 == invis border size
@@ -15,7 +16,10 @@ CategoryHandler::CategoryHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
-	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName); });
+	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName); }); 
+	bindEvent<CategoryButtonClickEvent>([this](const CategoryButtonClickEvent& event) { onCategoryButtonClick(event.buttonId); });
+	bindEvent<UpdateCategoriesEvent>([this](const UpdateCategoriesEvent&) { updateAllCategoryButtons(); });
+	
 }
 
 void CategoryHandler::createCategoryButton(const std::string& name)
@@ -48,6 +52,10 @@ void CategoryHandler::createCategoryButton(const std::string& name)
 	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
 	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
 	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
+
+	auto buttonClickLambda = [this, name, buttonId = buttonPart->getId()]()
+		{ sendEvent(CategoryButtonClickEvent(buttonId)); };
+	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
 
 	buttonPart->setAlignment(GuiAlign::MiddleCenter);
 	m_categoryGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
@@ -166,52 +174,74 @@ void CategoryHandler::onResize()
 
 void CategoryHandler::updateAllCategoryButtons()
 {
-	if (m_categories.size() == 0)
+	auto listDataPtr = Filomena::getSafeListData();
+	auto activeCategory = listDataPtr->getActiveSection();
+	if (!activeCategory)
 		return;
-
-	_ASSERT(m_categories.size() >= m_categoryGuiElements.size());
-	_ASSERT(m_firstVisibleCategoryIndex < m_categories.size());
-	if (m_categories.size() < m_categoryGuiElements.size() || m_firstVisibleCategoryIndex >= m_categories.size())
-		return;
-
-	size_t maxCount = getMaxCategoryCount();
-	if (maxCount > m_categoryGuiElements.size() && m_categoryGuiElements.size() < m_categories.size())
+	else if (activeCategory->getElements().size() != 0)
 	{
-		_ASSERT(m_arrowDownBut);
-		if (m_arrowDownBut)
-			m_arrowDownBut->setIsVisible(false);
-		while (m_categoryGuiElements.size() < maxCount && m_categoryGuiElements.size() < m_categories.size())
-			createCategoryButton("");
-	}
-	else if (maxCount < m_categoryGuiElements.size())
-	{
-		while (m_categoryGuiElements.size() > maxCount)
+		const BudgetElements& categories = activeCategory->getElements();
+
+		if (categories.size() < m_categoryGuiElements.size())
+		{ //may happen during click on another c
+
+			while (m_categoryGuiElements.size() > categories.size() && m_categoryGuiElements.size() != 0)
+			{
+				mge::destroyWidget(m_categoryGuiElements.back().buttonParentBorder.lock());
+				m_categoryGuiElements.pop_back();
+			}
+		}
+
+		_ASSERT(m_firstVisibleCategoryIndex < categories.size());
+		if (categories.size() < m_categoryGuiElements.size() || m_firstVisibleCategoryIndex >= categories.size())
+			return;
+
+		size_t maxCount = getMaxCategoryCount();
+		if (maxCount > m_categoryGuiElements.size() && m_categoryGuiElements.size() < categories.size())
 		{
-			if (auto sectionElement = m_categoryGuiElements.back().buttonParentBorder.lock())
-				mge::destroyActor(std::move(sectionElement));
-			m_categoryGuiElements.pop_back();
+			_ASSERT(m_arrowDownBut);
+			if (m_arrowDownBut)
+				m_arrowDownBut->setIsVisible(false);
+			while (m_categoryGuiElements.size() < maxCount && m_categoryGuiElements.size() < categories.size())
+				createCategoryButton("");
+		}
+		else if (maxCount < m_categoryGuiElements.size())
+		{
+			while (m_categoryGuiElements.size() > maxCount)
+			{
+				if (auto sectionElement = m_categoryGuiElements.back().buttonParentBorder.lock())
+					mge::destroyActor(std::move(sectionElement));
+				m_categoryGuiElements.pop_back();
+			}
+		}
+
+		if (maxCount == m_categoryGuiElements.size())
+			displayArrowButtons(true);
+		else if (m_categoryGuiElements.size() < maxCount && m_arrowUpBut && m_arrowUpBut->getIsVisible())
+			displayArrowButtons(false);
+
+		resetActiveButton();
+
+		size_t buttonIndex = 0;
+
+		auto maxCategoryElementSize = getMaxCategorySize();
+		for (size_t categoryIndex = m_firstVisibleCategoryIndex; categoryIndex < categories.size()
+			&& buttonIndex < m_categoryGuiElements.size(); ++categoryIndex, ++buttonIndex)
+		{
+			const auto& section = categories[categoryIndex];
+
+			if (auto but = m_categoryGuiElements[buttonIndex].button.lock())
+			{
+				but->setMaxSize(maxCategoryElementSize);
+				but->setButtonText(section->getName());
+			}
 		}
 	}
-
-
-	if (maxCount == m_categoryGuiElements.size())
-		displayArrowButtons(true);
-	else if (m_categoryGuiElements.size() < maxCount && m_arrowUpBut && m_arrowUpBut->getIsVisible())
-		displayArrowButtons(false);
-
-	size_t buttonIndex = 0;
-
-	auto maxCategoryElementSize = getMaxCategorySize();
-	for (size_t categoryIndex = m_firstVisibleCategoryIndex; categoryIndex < m_categories.size()
-		&& buttonIndex < m_categoryGuiElements.size(); ++categoryIndex, ++buttonIndex)
+	else
 	{
-		const auto& section = m_categories[categoryIndex];
-
-		if (auto but = m_categoryGuiElements[buttonIndex].button.lock())
-		{
-			but->setMaxSize(maxCategoryElementSize);
-			but->setButtonText(section->getName());
-		}
+		for (auto& gui : m_categoryGuiElements)
+			mge::destroyWidget(gui.buttonParentBorder.lock());
+		m_categoryGuiElements.clear();
 	}
 
 	makeLayout();
@@ -262,7 +292,10 @@ size_t CategoryHandler::getMaxCategoryCount() const
 
 void CategoryHandler::createNewCategory(const std::string& name)
 {
-	m_categories.emplace_back(std::make_unique<BudgetElement>(name));
+	auto listData = Filomena::getSafeListData();
+	_ASSERT(listData->getActiveSection());
+	if (auto activeSection = listData->getActiveSection())
+		activeSection->editElements().push_back(std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Category));
 }
 
 void CategoryHandler::displayArrowButtons(bool visible)
@@ -291,15 +324,58 @@ void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategory
 		m_categoryAddWindow.lock()->closeWindow();
 		m_categoryAddWindow.reset(); //close window
 	}
-	createNewCategory(newCategoryName);
-	createCategoryButton(newCategoryName);
-	makeLayout();
+
+	auto listData = Filomena::getSafeListData();
+	_ASSERT(listData->getActiveSection());
+	if (auto activeSection = listData->getActiveSection())
+	{
+		createNewCategory(newCategoryName);
+		createCategoryButton(newCategoryName);
+		makeLayout();
+	}
+}
+
+void CategoryHandler::onCategoryButtonClick(uintptr_t buttonId)
+{
+	size_t actualButtonIndex = 0;
+	for (auto& categoryElement : m_categoryGuiElements)
+	{
+		if (auto but = categoryElement.button.lock())
+		{
+			if (but->getId() != buttonId)
+			{
+				++actualButtonIndex;
+				continue;
+			}
+
+			if (auto previousButton = m_activeCategoryButton.lock())
+			{
+				previousButton->setColor(DEF_GRAY_COLOR);
+				previousButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+			}
+			but->setColor(DEF_BLUE_COLOR);
+			but->setDefaultButtonColor(DEF_BLUE_COLOR);
+			m_activeCategoryButton = but;
+			auto list = Filomena::getSafeListData();
+			size_t sectionIndex = m_firstVisibleCategoryIndex + actualButtonIndex;
+			list->setActiveCategory(sectionIndex);
+			sendEvent(UpdateItemsEvent());
+			break;
+		}
+		_ASSERT(false); //wrong behavior
+		++actualButtonIndex;
+	}
 }
 
 void CategoryHandler::onUpArrowClick()
 {
-	_ASSERT(m_categories.size() > 0);
-	if (m_categories.size() > 0 && m_firstVisibleCategoryIndex > 0)
+	auto listData = Filomena::getSafeListData();
+	auto activeSection = listData->getActiveSection();
+	if (!activeSection)
+		return;
+
+	_ASSERT(activeSection->size() > 0);
+	if (activeSection->size() > 0 && m_firstVisibleCategoryIndex > 0)
 	{
 		--m_firstVisibleCategoryIndex;
 		updateAllCategoryButtons();
@@ -308,13 +384,63 @@ void CategoryHandler::onUpArrowClick()
 
 void CategoryHandler::onDownArrowClick()
 {
-	_ASSERT(m_categories.size() > 0);
+	auto listData = Filomena::getSafeListData();
+	auto activeSection = listData->getActiveSection();
+	if (!activeSection)
+		return;
+
+	_ASSERT(activeSection->size() > 0);
 	size_t maxCount = getMaxCategoryCount();
-	if (m_categories.size() > 0 && m_firstVisibleCategoryIndex + maxCount < m_categories.size())
+	if (activeSection->size() > 0 && m_firstVisibleCategoryIndex + maxCount < activeSection->size())
 	{
 		++m_firstVisibleCategoryIndex;
 		updateAllCategoryButtons();
 	}
+}
+
+void CategoryHandler::resetActiveButton()
+{
+	auto list = Filomena::getSafeListData();
+
+	//button color
+	auto activeSection = list->getActiveSection();
+	if (!activeSection)
+		return;
+
+	auto activeCategoryIndex_opt = activeSection->getActiveElementIndex();
+
+	if (!activeCategoryIndex_opt)
+	{
+		if (auto activeSectionButton = m_activeCategoryButton.lock())
+		{
+			activeSectionButton->setColor(DEF_GRAY_COLOR);
+			activeSectionButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+		}
+		m_activeCategoryButton.reset();
+		return;
+	}
+	else if (activeCategoryIndex_opt.value() <= m_firstVisibleCategoryIndex + m_categoryGuiElements.size())
+	{
+		if (auto activeSectionButton = m_activeCategoryButton.lock())
+		{
+			activeSectionButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+			activeSectionButton->setColor(DEF_GRAY_COLOR);
+		}
+		if (activeCategoryIndex_opt.value() >= m_firstVisibleCategoryIndex
+			&& activeCategoryIndex_opt.value() - m_firstVisibleCategoryIndex < m_categoryGuiElements.size())
+		{
+			m_activeCategoryButton = m_categoryGuiElements[activeCategoryIndex_opt.value() - m_firstVisibleCategoryIndex].button;
+			_ASSERT(!m_activeCategoryButton.expired());
+			if (auto actualButton = m_activeCategoryButton.lock())
+			{
+				actualButton->setDefaultButtonColor(DEF_BLUE_COLOR);
+				actualButton->setColor(DEF_BLUE_COLOR);
+			}
+		}
+		//else -> out of range
+	}
+	else if (auto activeSectionButton = m_activeCategoryButton.lock())
+		m_activeCategoryButton.reset();
 }
 
 //due to use unique_ptr on Section, we need to define destructor in cpp file to avoid incomplete type error

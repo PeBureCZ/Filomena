@@ -1,6 +1,8 @@
 #pragma once
 #include "MgeWindow.h"	
 
+#include <string>
+
 namespace AddWindowConstants
 {
     constexpr int WIN_WIDTH_PXLS = 400;
@@ -18,6 +20,7 @@ public:
 
 protected:
     void onTextKeyEntered(const std::string& utf8Char);
+    std::string getFiledText();
     virtual void onAcceptClick() = 0;
 
     std::shared_ptr<MgeTextFrame> m_textFrame;
@@ -39,6 +42,14 @@ class AddCategoryWindow : public AddWindow
 {
 public:
     AddCategoryWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
+    void onAcceptClick() override;
+    void initialize() noexcept override;
+};
+
+class AddItemWindow : public AddWindow
+{
+public:
+    AddItemWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
     void onAcceptClick() override;
     void initialize() noexcept override;
 };

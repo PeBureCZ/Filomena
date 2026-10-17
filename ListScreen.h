@@ -7,6 +7,7 @@
 
 #include "SectionHandler.h"
 #include "CategoryHandler.h"
+#include "ItemHandler.h"
 
 class MgeFrame;
 class MgeSizer;
@@ -22,7 +23,7 @@ private:
 
 	SectionHandler m_sections;
 	CategoryHandler m_categories;
+	ItemHandler m_items;
 
-	std::shared_ptr<MgeSizer> itemsAndSumSizer;
 };
 

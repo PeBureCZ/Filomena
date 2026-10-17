@@ -5,11 +5,11 @@
 #include <string>
 
 #include "MgeActor.h"
+#include "SharedForHandlers.h"
 
 class BudgetElement;
 class MgeButton;
 class MgeSizer;
-class MgeFrame;
 class AddCategoryWindow;
 
 class CategoryHandler : public MgeActor
@@ -40,23 +40,18 @@ private:
 	void createCategoryWindow();
 	void onAcceptCreateCategoryEvent(const std::string& newSectionName);
 
+	void onCategoryButtonClick(uintptr_t buttonId);
 	void onUpArrowClick();
 	void onDownArrowClick();
+	void resetActiveButton();
 
 	size_t m_firstVisibleCategoryIndex = 0;
 
-	struct CategoryElement
-	{
-		std::weak_ptr<MgeButton> button;
-		std::weak_ptr<MgeFrame> buttonParentBorder;
-	};
-
-	std::vector<std::unique_ptr<BudgetElement>> m_categories;
-
-	std::vector<CategoryElement> m_categoryGuiElements;
+	std::vector<BudgetGuiElement> m_categoryGuiElements;
 
 	std::weak_ptr<AddCategoryWindow> m_categoryAddWindow;
 
+	std::weak_ptr<MgeButton> m_activeCategoryButton;
 	std::weak_ptr<MgeSizer> m_parentSizer;
 	std::shared_ptr<MgeSizer> m_categorySizer;
 	std::shared_ptr<MgeSizer> m_leftBar;

@@ -47,6 +47,12 @@
     <ClCompile Include="AddWindow.cpp">
       <Filter>Gui</Filter>
     </ClCompile>
+    <ClCompile Include="ListData.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
+    <ClCompile Include="ItemRow.cpp">
+      <Filter>Gui</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">
@@ -75,6 +81,15 @@
     </ClInclude>
     <ClInclude Include="CategoryHandler.h">
       <Filter>Handlers</Filter>
+    </ClInclude>
+    <ClInclude Include="SharedForHandlers.h">
+      <Filter>Handlers</Filter>
+    </ClInclude>
+    <ClInclude Include="ItemRow.h">
+      <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="ListData.h">
+      <Filter>Main</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

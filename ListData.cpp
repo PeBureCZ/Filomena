@@ -1,0 +1,79 @@
+#include "ListData.h"
+
+#include "BudgetElement.h"
+
+namespace
+{
+    std::shared_ptr<ListData> listData;
+}
+
+std::shared_ptr<ListData> Filomena::getSafeListData()
+{
+    if (!listData)
+        listData = std::make_shared<ListData>();
+    return listData;
+}
+
+const BudgetElements& ListData::getElements() const noexcept
+{
+    return m_sections;
+}
+
+BudgetElements& ListData::editElements() noexcept
+{
+    return m_sections;
+}
+
+std::optional<size_t> ListData::getActiveSectionIndex()
+{
+    return activeSectionIndex;
+}
+
+PtrBudgetElement ListData::getActiveSection()
+{
+    if (!activeSectionIndex.has_value() || activeSectionIndex.value() >= m_sections.size())
+        return nullptr;
+    _ASSERT(m_sections[activeSectionIndex.value()]); // ptr should have been valid
+    return m_sections[activeSectionIndex.value()];
+}
+
+PtrBudgetElement ListData::getActiveCategory()
+{
+    if (!activeSectionIndex.has_value() || activeSectionIndex.value() >= m_sections.size())
+        return nullptr;
+
+    if (!activeSectionIndex.has_value() || activeSectionIndex.value() >= m_sections.size())
+        return nullptr;
+
+    auto& section = m_sections[activeSectionIndex.value()];
+    _ASSERT(section); // ptr should have been valid
+
+    if (!section)
+        return nullptr;
+
+    return section->getActiveElement();
+}
+
+void ListData::setActiveSection(size_t sectionIndex)
+{
+    _ASSERT(sectionIndex < m_sections.size());
+    if (sectionIndex < m_sections.size())
+    {
+        activeSectionIndex = sectionIndex;
+    }
+    else if (activeSectionIndex.has_value())
+        activeSectionIndex = std::nullopt;
+}
+
+void ListData::setActiveCategory(size_t categoryIndex)
+{
+    _ASSERT(activeSectionIndex.has_value() && activeSectionIndex.value() < m_sections.size());
+    if (activeSectionIndex.has_value() && activeSectionIndex.value() < m_sections.size())
+    {
+        if (m_sections[activeSectionIndex.value()])
+            m_sections[activeSectionIndex.value()]->setActiveElement(categoryIndex);
+    }
+    else if (activeSectionIndex.has_value())
+        activeSectionIndex = std::nullopt;
+}
+
