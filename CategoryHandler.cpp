@@ -62,7 +62,6 @@ void CategoryHandler::createCategoryButton(const std::string& name)
 
 	//TEMP
 	makeLayout();
-
 }
 
 void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelSizer)

@@ -36,6 +36,12 @@ private:
 	void displayArrowButtons(bool visible);
 	void createAddItemWindow();
 	void onAcceptCreateItemEvent(const std::string& newItemName);
+	void setItemNames(const std::shared_ptr<BudgetElement>& category);
+	std::shared_ptr<ItemRow> createNewRow(const std::string& newItemName = "");
+
+	[[nodiscard]] size_t getMaxItemsInRow() const;
+	[[nodiscard]] size_t getMaxRow() const;
+	[[nodiscard]] ISize getMaxItemSize() const;
 
 	void onUpArrowClick();
 	void onDownArrowClick();
@@ -46,7 +52,6 @@ private:
 
 	std::weak_ptr<AddItemWindow> m_itemAddWindow;
 	std::weak_ptr<MgeSizer> m_parentSizer;
-
 
 	std::shared_ptr<MgeSizer> m_itemsAndSumSizer;
 	std::shared_ptr<MgeSizer> m_itemSizer;

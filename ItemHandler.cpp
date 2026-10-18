@@ -1,5 +1,7 @@
 #include "ItemHandler.h"
 
+#include <algorithm>
+
 #include "MgeButton.h"
 #include "BasicShapes.h"
 #include "MgeSizer.h"
@@ -16,33 +18,111 @@ ItemHandler::ItemHandler()
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent& event) { onAcceptCreateItemEvent(event.m_itemName); });
+	bindEvent<UpdateItemsEvent>([this](const UpdateItemsEvent&) { updateAllRows(); });
 }
 
 void ItemHandler::onResize()
 {
+	updateAllRows();
 }
 
 void ItemHandler::updateAllRows()
 {
-	for (auto& row : m_itemRows)
+	auto list = Filomena::getSafeListData();
+	size_t maxItemsInRow = getMaxItemsInRow();
+	auto category = list->getActiveCategory();
+	if (!category || maxItemsInRow == 0)
+		return;
+
+	size_t itemsRequired = category->size();
+
+	auto createRowWithRequiredItems = [&](std::shared_ptr<ItemRow>& row)
+		{
+			_ASSERT(row);
+			if (!row)
+				return;
+
+			size_t added = (itemsRequired >= maxItemsInRow)
+				? maxItemsInRow
+				: itemsRequired;
+
+			row->setItemsCountTo(added);
+			itemsRequired -= added;
+			row->setMaxItemSize(getMaxItemSize());
+		};
+
+	if (itemsRequired == 0)
 	{
-		_ASSERT(row);
-		if (!row)
-			continue;
+		for (auto& row : m_itemRows)
+		{
+			_ASSERT(row);
+			if (!row)
+				continue;
+			mge::destroyWidget(std::move(row));
+		}
+		m_itemRows.clear();
 	}
+	else
+	{
+		for (auto& row : m_itemRows)
+		{
+			_ASSERT(row);
+			if (!row)
+				continue;
+			createRowWithRequiredItems(row);
+		}
+	}
+
+	size_t maxRowCount = getMaxRow();
+	if (itemsRequired > 0 && m_itemRows.size() < maxRowCount)
+	{
+		_ASSERT(itemsRequired < 1000);
+		while (itemsRequired > 0 && itemsRequired < 1000)
+		{
+			auto newRow = createNewRow("");
+			_ASSERT(newRow);
+			createRowWithRequiredItems(newRow);
+		}
+	}
+
+	setItemNames(category);
+
+	if (m_itemsAndSumSizer)
+		m_itemsAndSumSizer->layout();
 }
 
 void ItemHandler::createNewItem(const std::string& name)
 {
+	auto category = Filomena::getSafeListData()->getActiveCategory();
+	_ASSERT(m_itemSizer && !m_parentSizer.expired() && category);
+	if (!m_itemSizer || m_parentSizer.expired() || !category)
+		return;
+
+	category->editElements().push_back(std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Item));
+
+	size_t maxRowCount = getMaxItemsInRow();
 	if (m_itemRows.size() > 0)
 	{
-		_ASSERT(false);
+		bool created = false;
+		for (auto& row : m_itemRows)
+		{
+			_ASSERT(row);
+			if (!row)
+				continue;
+			if (row->getItemCount() < maxRowCount)
+			{
+				row->createItemButton(name);
+				created = true;
+				break;
+			}
+		}
+
+		if (!created)
+			createNewRow(name);
 	}
 	else
-	{
-		m_itemRows.push_back(std::make_shared<ItemRow>( //add row
-			name)); //add first item in row
-	}
+		createNewRow(name);
+
 	updateAllRows();
 }
 
@@ -99,6 +179,8 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	auto itemsPanel = mge::createFrame(FPoint(0, 0), ISize(1, 1));
 	itemsPanel->setColor(WHITE_COLOR);
 	itemsPanel->setBorder(BorderSide::Bottom | BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
+	m_itemSizer = mge::createSizer(SizerType::VERTICAL);
+	itemsPanel->addWidget(m_itemSizer);
 	m_itemsAndSumSizer->addWidget(itemsPanel);
 
 	auto sumText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1), "");
@@ -132,12 +214,95 @@ void ItemHandler::createAddItemWindow()
 void ItemHandler::onAcceptCreateItemEvent(const std::string& newItemName)
 {
 	_ASSERT(newItemName.size() > 0);
-	if (!m_itemAddWindow.expired())
-	{
-		m_itemAddWindow.lock()->closeWindow();
-		m_itemAddWindow.reset(); //close window
-	}
 	createNewItem(newItemName);
+}
+
+void ItemHandler::setItemNames(const std::shared_ptr<BudgetElement>& category)
+{
+	_ASSERT(category);
+	if (!category)
+		return;	
+
+	size_t actualItemIndex = 0;
+	size_t actualRowIndex = 0;
+	size_t itemsInRow = getMaxItemsInRow();
+
+	auto getActualRow = [&]() -> std::shared_ptr<ItemRow>
+		{
+			if (actualRowIndex < m_itemRows.size())
+				return m_itemRows[actualRowIndex];
+		};
+
+	auto actualRow = getActualRow();
+	if (!actualRow)
+		return;
+
+	const auto& allItems = category->getElements();
+	for (const auto& item : allItems)
+	{
+		_ASSERT(item);
+		if (!item)
+			continue;
+
+		if (actualItemIndex % itemsInRow == 0 && actualItemIndex != 0)
+		{ //next row
+			++actualRowIndex;
+			actualRow = getActualRow();
+			if (!actualRow)
+				break;
+
+		}
+		actualRow->setItemName(actualItemIndex % itemsInRow, item->getName());
+		_ASSERT(actualItemIndex < allItems.size());
+		++actualItemIndex;
+	}
+}
+
+std::shared_ptr<ItemRow> ItemHandler::createNewRow(const std::string& newItemName)
+{
+	auto newRow = std::make_shared<ItemRow>();
+	newRow->setMaxItemSize(getMaxItemSize());
+	newRow->setMaxSize(ISize(MAX_SIZE, static_cast<int>((double)ITEM_MIN_SIZE.height * 1.4)));
+	m_itemSizer->addWidget(newRow);
+	if (!newItemName.empty())
+		newRow->createItemButton(newItemName);
+	m_itemRows.push_back(newRow); //add first item in row
+	return newRow;
+}
+
+size_t ItemHandler::getMaxItemsInRow() const
+{
+	_ASSERT(m_itemSizer);
+	if (!m_itemSizer)
+		return 0;
+
+	const auto size = m_itemSizer->getSize();
+	return size.width / ITEM_MIN_SIZE.width;
+}
+
+size_t ItemHandler::getMaxRow() const
+{
+	_ASSERT(m_itemSizer);
+	if (!m_itemSizer)
+		return 0;
+
+	const auto size = m_itemSizer->getSize();
+	return size.height / ITEM_MIN_SIZE.height;
+}
+
+ISize ItemHandler::getMaxItemSize() const
+{
+	_ASSERT(m_itemSizer);
+	if (!m_itemSizer)
+		return ITEM_MIN_SIZE;
+
+	const auto size = m_itemSizer->getSize();
+	int maxItemsInRow = (std::max)(1, (int)getMaxItemsInRow());
+	int maxRowCount = (std::max)(1, (int)getMaxRow());
+	int freeWidth = (std::max)(0, size.width - (ITEM_MIN_SIZE.width * maxItemsInRow));
+	int freeHeight = (std::max)(0, size.height - (ITEM_MIN_SIZE.height * maxRowCount));
+
+	return ISize(ITEM_MIN_SIZE.width + freeWidth / maxItemsInRow, ITEM_MIN_SIZE.height + freeHeight / maxRowCount);
 }
 
 //due to use unique_ptr on Section, we need to define destructor in cpp file to avoid incomplete type error

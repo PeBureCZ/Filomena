@@ -51,6 +51,12 @@ void AddWindow::initialize() noexcept
 	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
 }
 
+void AddWindow::setValueText(const std::string& value)
+{
+	if (m_textFrame && m_textFrame->editTextLines().size() > 0)
+		m_textFrame->editTextLines()[0].setText(value);
+}
+
 void AddWindow::onTextKeyEntered(const std::string& utf8Char)
 {
 	if (m_textFrame)
@@ -151,6 +157,7 @@ void AddItemWindow::onAcceptClick()
 	_ASSERT(name.size() > 0); //not solved yet
 	if (name.size() > 0)
 		sendEvent(AcceptItemNameEvent{ name });
+	setValueText("");
 }
 
 void AddItemWindow::initialize() noexcept

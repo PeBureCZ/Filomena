@@ -13,6 +13,7 @@ enum CustomEventType
     UpdateCategories,
     UpdateItems,
     CategoryClick,
+    ItemClick,
 };
 
 struct SectionButtonClickEvent
@@ -31,6 +32,16 @@ struct CategoryButtonClickEvent
     {
     }
     MGE_EVENT_TYPE = CategoryClick;
+    uintptr_t buttonId = 0;
+};
+
+struct ItemButtonClickEvent
+{
+    ItemButtonClickEvent(uintptr_t id)
+        : buttonId(id)
+    {
+    }
+    MGE_EVENT_TYPE = ItemClick;
     uintptr_t buttonId = 0;
 };
 

@@ -19,6 +19,8 @@ public:
     AddWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
 
     void initialize() noexcept override;
+    void setValueText(const std::string& value);
+
 
 protected:
     void onTextKeyEntered(const std::string& utf8Char);
