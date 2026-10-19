@@ -12,6 +12,7 @@ class BudgetElement;
 class AddItemWindow;
 class MgeButton;
 class MgeSizer;
+class MgeTextFrame;
 
 class ItemHandler : public MgeActor
 {
@@ -39,6 +40,8 @@ private:
 	void setItemNames(const std::shared_ptr<BudgetElement>& category);
 	std::shared_ptr<ItemRow> createNewRow(const std::string& newItemName = "");
 
+	void recalculateItemsValue();
+
 	[[nodiscard]] size_t getMaxItemsInRow() const;
 	[[nodiscard]] size_t getMaxRow() const;
 	[[nodiscard]] ISize getMaxItemSize() const;
@@ -52,11 +55,13 @@ private:
 
 	std::weak_ptr<AddItemWindow> m_itemAddWindow;
 	std::weak_ptr<MgeSizer> m_parentSizer;
+	std::weak_ptr<MgeTextFrame> m_sumText;
 
 	std::shared_ptr<MgeSizer> m_itemsAndSumSizer;
 	std::shared_ptr<MgeSizer> m_itemSizer;
 	std::shared_ptr<MgeSizer> m_leftBar;
 	std::shared_ptr<MgeButton> m_arrowUpBut;
 	std::shared_ptr<MgeButton> m_arrowDownBut;
+
 };
 

@@ -1,6 +1,7 @@
 #include "ItemHandler.h"
 
 #include <algorithm>
+#include <string_view>
 
 #include "MgeButton.h"
 #include "BasicShapes.h"
@@ -12,6 +13,9 @@
 #include "BudgetElement.h"
 #include "Events.h"
 #include "version.h"
+
+constexpr std::string_view SUMA_TEXT = "Suma: ";
+constexpr unsigned int SUMA_TEXT_FONT_SIZE = 35;
 
 ItemHandler::ItemHandler()
 	: MgeActor(FPoint())
@@ -86,6 +90,8 @@ void ItemHandler::updateAllRows()
 	}
 
 	setItemNames(category);
+
+	recalculateItemsValue();
 
 	if (m_itemsAndSumSizer)
 		m_itemsAndSumSizer->layout();
@@ -186,7 +192,7 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	auto sumText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1), "");
 	auto id2 = sumText->getId();
 	sumText->setColor(WHITE_COLOR);
-	sumText->addTextLine("Suma: 9 845,- Kc", 35);
+	sumText->addTextLine(SUMA_TEXT.data() + std::string("0,-"), SUMA_TEXT_FONT_SIZE);
 	sumText->setPadding(10, 10);
 	sumText->setMinSize(ISize(1, 80));
 	sumText->setMaxSize(ISize(MAX_SIZE, 80));
@@ -198,6 +204,7 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	mgeVersionText->setTextColor(MgeColor(120, 120, 120));
 	sumText->addWidget(mgeVersionText);
 
+	m_sumText = sumText;
 	m_itemsAndSumSizer->addWidget(sumText);
 }
 
@@ -268,6 +275,27 @@ std::shared_ptr<ItemRow> ItemHandler::createNewRow(const std::string& newItemNam
 		newRow->createItemButton(newItemName);
 	m_itemRows.push_back(newRow); //add first item in row
 	return newRow;
+}
+
+void ItemHandler::recalculateItemsValue()
+{
+	auto list = Filomena::getSafeListData();
+	auto category = list->getActiveCategory();
+	auto sumText = m_sumText.lock();
+	if (!category || !sumText)
+		return;
+
+	double totalValue = 0;
+	for (const auto& item : category->getElements())
+	{
+		_ASSERT(item);
+		if (!item)
+			continue;
+		double value = mgeCore::fromStringToDouble(item->getName(), mgeCore::DecimalSeparator::DotAndComma);
+		totalValue += value;
+	}
+	sumText->clear();
+	sumText->addTextLine(SUMA_TEXT.data() + mgeCore::formatNumber(totalValue, mgeCore::DecimalSeparator::Comma, 2), SUMA_TEXT_FONT_SIZE);
 }
 
 size_t ItemHandler::getMaxItemsInRow() const

@@ -153,10 +153,14 @@ AddItemWindow::AddItemWindow(const ISize& size)
 
 void AddItemWindow::onAcceptClick()
 {
-	const std::string name = getFiledText();
+	std::string name = getFiledText();
 	_ASSERT(name.size() > 0); //not solved yet
 	if (name.size() > 0)
+	{
+		if (name[0] == '\r') //todo: can contain 'enter' or other chars now -> use validator instead of hard remove
+			name = name.substr(1, name.size());
 		sendEvent(AcceptItemNameEvent{ name });
+	}
 	setValueText("");
 }
 
