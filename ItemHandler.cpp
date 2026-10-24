@@ -36,7 +36,14 @@ void ItemHandler::updateAllRows()
 	size_t maxItemsInRow = getMaxItemsInRow();
 	auto category = list->getActiveCategory();
 	if (!category || maxItemsInRow == 0)
+	{
+		if (m_itemRows.size() != 0)
+		{
+			clearAllItems();
+			makeLayout();
+		}
 		return;
+	}
 
 	size_t itemsRequired = category->size();
 
@@ -56,16 +63,7 @@ void ItemHandler::updateAllRows()
 		};
 
 	if (itemsRequired == 0)
-	{
-		for (auto& row : m_itemRows)
-		{
-			_ASSERT(row);
-			if (!row)
-				continue;
-			mge::destroyWidget(std::move(row));
-		}
-		m_itemRows.clear();
-	}
+		clearAllItems();
 	else
 	{
 		for (auto& row : m_itemRows)
@@ -90,11 +88,9 @@ void ItemHandler::updateAllRows()
 	}
 
 	setItemNames(category);
-
 	recalculateItemsValue();
 
-	if (m_itemsAndSumSizer)
-		m_itemsAndSumSizer->layout();
+	makeLayout();
 }
 
 void ItemHandler::createNewItem(const std::string& name)
@@ -130,6 +126,18 @@ void ItemHandler::createNewItem(const std::string& name)
 		createNewRow(name);
 
 	updateAllRows();
+}
+
+void ItemHandler::clearAllItems()
+{
+	for (auto& row : m_itemRows)
+	{
+		_ASSERT(row);
+		if (!row)
+			continue;
+		mge::destroyWidget(std::move(row));
+	}
+	m_itemRows.clear();
 }
 
 void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
@@ -238,6 +246,7 @@ void ItemHandler::setItemNames(const std::shared_ptr<BudgetElement>& category)
 		{
 			if (actualRowIndex < m_itemRows.size())
 				return m_itemRows[actualRowIndex];
+			return nullptr;
 		};
 
 	auto actualRow = getActualRow();
@@ -296,6 +305,13 @@ void ItemHandler::recalculateItemsValue()
 	}
 	sumText->clear();
 	sumText->addTextLine(SUMA_TEXT.data() + mgeCore::formatNumber(totalValue, mgeCore::DecimalSeparator::Comma, 2), SUMA_TEXT_FONT_SIZE);
+}
+
+void ItemHandler::makeLayout()
+{
+	_ASSERT(!m_parentSizer.expired());
+	if (auto parent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent()))
+		parent->layout();
 }
 
 size_t ItemHandler::getMaxItemsInRow() const

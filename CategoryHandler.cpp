@@ -173,12 +173,19 @@ void CategoryHandler::onResize()
 void CategoryHandler::updateAllCategoryButtons()
 {
 	auto listDataPtr = Filomena::getSafeListData();
-	auto activeCategory = listDataPtr->getActiveSection();
-	if (!activeCategory)
+	auto activeSection = listDataPtr->getActiveSection();
+
+	PtrBudgetElement activeCategory = listDataPtr->getActiveCategory();
+	static PtrBudgetElement lastCategory = nullptr;
+	if (!lastCategory || activeCategory != lastCategory)
+		sendEvent(UpdateItemsEvent());
+	lastCategory = activeCategory;
+
+	if (!activeSection)
 		return;
-	else if (activeCategory->getElements().size() != 0)
+	else if (activeSection->getElements().size() != 0)
 	{
-		const BudgetElements& categories = activeCategory->getElements();
+		const BudgetElements& categories = activeSection->getElements();
 
 		if (categories.size() < m_categoryGuiElements.size())
 		{ //may happen during click on another c

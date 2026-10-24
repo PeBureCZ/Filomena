@@ -34,6 +34,7 @@ private:
 	void makeLayout();
 
 	void createNewItem(const std::string& name);
+	void clearAllItems();
 	void displayArrowButtons(bool visible);
 	void createAddItemWindow();
 	void onAcceptCreateItemEvent(const std::string& newItemName);
