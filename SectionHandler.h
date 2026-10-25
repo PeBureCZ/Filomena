@@ -27,7 +27,11 @@ public:
 	~SectionHandler();
 
 	void addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer);
+
 	void onAddSection(const std::string& name = "undefined");
+	void onSave();
+
+	void updateAllSectionButtons();
 
 	std::shared_ptr<MgeSizer> getSectionSizer();
 
@@ -46,7 +50,6 @@ private:
 	void onLeftArrowClick();
 	void onSectionButtonClick(uintptr_t buttonId);
 	void onAcceptCreateSectionEvent(const std::string& newSectionName);
-	void updateAllSectionButtons();
 	void resetActiveButton();
 
 	[[nodiscard]] ISize getMaxSectionSize() const;

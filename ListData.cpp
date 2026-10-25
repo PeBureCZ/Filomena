@@ -19,6 +19,11 @@ const BudgetElements& ListData::getElements() const noexcept
     return m_sections;
 }
 
+void ListData::loadList(std::shared_ptr<ListData> newListData)
+{
+    listData = newListData;
+}
+
 BudgetElements& ListData::editElements() noexcept
 {
     return m_sections;
@@ -27,6 +32,13 @@ BudgetElements& ListData::editElements() noexcept
 std::optional<size_t> ListData::getActiveSectionIndex()
 {
     return activeSectionIndex;
+}
+
+std::optional<size_t> ListData::getActiveCategoryIndex()
+{
+    if (auto activeSection = getActiveSection())
+        return activeSection->getActiveElementIndex();
+    return std::nullopt;
 }
 
 PtrBudgetElement ListData::getActiveSection()
@@ -52,6 +64,11 @@ PtrBudgetElement ListData::getActiveCategory()
         return nullptr;
 
     return section->getActiveElement();
+}
+
+void ListData::addSection(const std::string& name)
+{
+    m_sections.emplace_back(std::make_unique<BudgetElement>(name, BudgetElement::ElemendType::Section));
 }
 
 void ListData::setActiveSection(size_t sectionIndex)

@@ -53,6 +53,9 @@
     <ClCompile Include="ItemRow.cpp">
       <Filter>Gui</Filter>
     </ClCompile>
+    <ClCompile Include="DataManager.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">
@@ -90,6 +93,9 @@
     </ClInclude>
     <ClInclude Include="ListData.h">
       <Filter>Main</Filter>
+    </ClInclude>
+    <ClInclude Include="DataManager.h">
+      <Filter>Gui</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

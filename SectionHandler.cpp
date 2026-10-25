@@ -10,6 +10,7 @@
 #include "BudgetElement.h"
 #include "Events.h"
 #include "ListData.h"
+#include "DataManager.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
@@ -54,17 +55,18 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	topListBar->addWidget(sectionButtonInvisBorder);
 	sectionButtonInvisBorder->addWidget(addSectionBut);
 
-	auto referenceButtonInvisBorder = mge::createFrame(FPoint(-80.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
+	auto referenceButtonInvisBorder = mge::createFrame(FPoint(10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
 	referenceButtonInvisBorder->setColor(0, 0, 0, 0);
-	referenceButtonInvisBorder->setAlignment(GuiAlign::MiddleRight);
-	MgeImage buttonReferenceImage = MgeImage::loadImageFromDefaultFolder("ref_button", GraphicItemLayer::GUI_LAYER);
-	auto addReferenceButton = mge::createButton(FPoint(), std::move(buttonReferenceImage));
-	addReferenceButton->setColor(WHITE_COLOR);
-	addReferenceButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-	addReferenceButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	addReferenceButton->setAlignment(GuiAlign::MiddleCenter);
+	referenceButtonInvisBorder->setAlignment(GuiAlign::MiddleLeft);
+	MgeImage buttonReferenceImage = MgeImage::loadImageFromDefaultFolder("save_button", GraphicItemLayer::GUI_LAYER);
+	auto addSaveButton = mge::createButton(FPoint(), std::move(buttonReferenceImage));
+	addSaveButton->setOnLMBClick([this]() {onSave(); });
+	addSaveButton->setColor(WHITE_COLOR);
+	addSaveButton->setDefaultButtonColor(DEF_GRAY_COLOR);
+	addSaveButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
+	addSaveButton->setAlignment(GuiAlign::MiddleCenter);
 	topListBar->addWidget(referenceButtonInvisBorder);
-	referenceButtonInvisBorder->addWidget(addReferenceButton);
+	referenceButtonInvisBorder->addWidget(addSaveButton);
 
 	getSectionSizer(); //initialize
 }
@@ -77,6 +79,11 @@ void SectionHandler::onAddSection(const std::string& name)
 
 	if (m_sectionAddWindow.expired())
 		createSectionWindow();
+}
+
+void SectionHandler::onSave()
+{
+	[[maybe_unused]] const bool saved = DataManager::saveData(DataManager::getSaveFilePath()); //todo: tell the user when saving failed
 }
 
 std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()
@@ -224,8 +231,7 @@ void SectionHandler::createSectionButton(const std::string& name)
 
 void SectionHandler::createNewSection(const std::string& name)
 {
-	auto listData = Filomena::getSafeListData();
-	listData->editElements().emplace_back(std::make_unique<BudgetElement>(name, BudgetElement::ElemendType::Section));
+	Filomena::getSafeListData()->addSection(name);
 }
 
 void SectionHandler::makeLayout()

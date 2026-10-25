@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copies everything the exe needs at runtime into $(OutDir).
+  - assets\ mirrors the output folder layout 1:1 (assets\Fonts -> $(OutDir)Fonts, ...),
+    so new fonts / images need no change here.
+  - Runtime DLLs are picked by configuration (Debug -> "-d" / "_d" variants).
+  Kept out of Filomena.vcxproj so the VS property pages never rewrite the wildcards.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <FilomenaSfmlBinDir>$(MSBuildThisFileDirectory)..\SFML_3.0.2\bin\</FilomenaSfmlBinDir>
+    <FilomenaSfmlSuffix Condition="'$(Configuration)'=='Debug'">-d</FilomenaSfmlSuffix>
+    <FilomenaMjsDll Condition="'$(Configuration)'=='Debug'">$(MSBuildThisFileDirectory)mjs_0.1.1\dLib\microJson_d.dll</FilomenaMjsDll>
+    <FilomenaMjsDll Condition="'$(Configuration)'!='Debug'">$(MSBuildThisFileDirectory)mjs_0.1.1\rLib\microJson.dll</FilomenaMjsDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CopyFileToFolders Include="$(MSBuildThisFileDirectory)assets\**\*">
+      <DestinationFolders>$(OutDir)%(RecursiveDir)</DestinationFolders>
+    </CopyFileToFolders>
+
+    <!-- only the SFML modules Filomena / MGE actually use -->
+    <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-graphics$(FilomenaSfmlSuffix)-3.dll" />
+    <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-window$(FilomenaSfmlSuffix)-3.dll" />
+    <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-system$(FilomenaSfmlSuffix)-3.dll" />
+    <CopyFileToFolders Include="$(FilomenaMjsDll)" />
+  </ItemGroup>
+</Project>

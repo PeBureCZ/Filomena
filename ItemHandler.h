@@ -26,11 +26,11 @@ public:
 	~ItemHandler();
 
 	void addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer);
+	void updateAllRows();
 
 private:
 
 	void onResize();
-	void updateAllRows();
 	void makeLayout();
 
 	void createNewItem(const std::string& name);

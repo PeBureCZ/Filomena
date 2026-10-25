@@ -17,12 +17,19 @@ class ListData : MgeObject
 public:
 	ListData() = default;
 
+	static void loadList(std::shared_ptr<ListData> newListData);
+
 	[[nodiscard]] BudgetElements& editElements() noexcept;
 	[[nodiscard]] const BudgetElements& getElements() const noexcept;
 
-	[[nodiscard]] std::optional<size_t> getActiveSectionIndex();
 	[[nodiscard]] PtrBudgetElement getActiveSection();
 	[[nodiscard]] PtrBudgetElement getActiveCategory();
+
+	[[nodiscard]] std::optional<size_t> getActiveSectionIndex();
+	[[nodiscard]] std::optional<size_t> getActiveCategoryIndex();
+
+
+	void addSection(const std::string& name);
 
 	void setActiveSection(size_t sectionIndex);
 	void setActiveCategory(size_t categoryIndex);

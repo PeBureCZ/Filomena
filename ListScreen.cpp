@@ -8,6 +8,7 @@
 #include "Definitions.h"
 #include "GlobalFunctions.h"
 #include "version.h"
+#include "DataManager.h"
 
 void ListScreen::initialize() noexcept
 {
@@ -20,10 +21,20 @@ void ListScreen::initialize() noexcept
 	mainScreenSizer->addWidget(contentPanelSizer);
 	m_categories.addLeftCategoryBar(contentPanelSizer);
 
+	
 	m_items.addItemBar(contentPanelSizer);
 
-
 	layout();
+	
+	//load need layout due to correct size of all layers
+	auto loadedList = DataManager::loadData(DataManager::getSaveFilePath());
+	if (!loadedList)
+		return; //no save yet -> keep the empty list
+
+	ListData::loadList(loadedList);
+	m_sections.updateAllSectionButtons();
+	m_categories.updateAllCategoryButtons();
+	m_items.updateAllRows();
 }
 
 

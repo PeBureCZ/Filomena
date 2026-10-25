@@ -24,11 +24,11 @@ public:
 	~CategoryHandler();
 
 	void addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelSizer);
+	void updateAllCategoryButtons();
 
 private:
 
 	void onResize();
-	void updateAllCategoryButtons();
 	void makeLayout();
 
 	[[nodiscard]] ISize getMaxCategorySize() const;

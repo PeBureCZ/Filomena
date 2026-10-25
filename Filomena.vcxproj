@@ -74,11 +74,12 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -88,11 +89,12 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -100,17 +102,18 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)..\MicroGameEngine\include\MGE;$(SolutionDir)..\MicroGameEngine\include\MGE_Core;$(SolutionDir)..\MicroGameEngine\include\MGE_GUI;$(SolutionDir)..\MicroGameEngine\include\ML_wrapper;$(SolutionDir)..\SFML_3.0.2\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)..\MicroGameEngine\include\MGE;$(SolutionDir)..\MicroGameEngine\include\MGE_Core;$(SolutionDir)..\MicroGameEngine\include\MGE_GUI;$(SolutionDir)..\MicroGameEngine\include\ML_wrapper;$(SolutionDir)..\SFML_3.0.2\include;$(SolutionDir)\mjs_0.1.1\include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE_core.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE_GUI.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\ML_wrapper.lib;sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)..\SFML_3.0.2\lib;</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE_core.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\MGE_GUI.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Debug\ML_wrapper.lib;sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;microJson_d.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)..\SFML_3.0.2\lib;$(SolutionDir)\mjs_0.1.1\dLib</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -119,22 +122,24 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)..\MicroGameEngine\include\MGE;$(SolutionDir)..\MicroGameEngine\include\MGE_Core;$(SolutionDir)..\MicroGameEngine\include\MGE_GUI;$(SolutionDir)..\MicroGameEngine\include\ML_wrapper;$(SolutionDir)..\SFML_3.0.2\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)..\MicroGameEngine\include\MGE;$(SolutionDir)..\MicroGameEngine\include\MGE_Core;$(SolutionDir)..\MicroGameEngine\include\MGE_GUI;$(SolutionDir)..\MicroGameEngine\include\ML_wrapper;$(SolutionDir)..\SFML_3.0.2\include;$(SolutionDir)\mjs_0.1.1\include</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE_core.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE_GUI.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\ML_wrapper.lib;sfml-graphics.lib;sfml-window.lib;sfml-system.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)..\SFML_3.0.2\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE_core.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\MGE_GUI.lib;$(SolutionDir)..\MicroGameEngine\lib\x64\Release\ML_wrapper.lib;sfml-graphics.lib;sfml-window.lib;sfml-system.lib;microJson.lib</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)..\SFML_3.0.2\lib;$(SolutionDir)\mjs_0.1.1\rLib</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AddWindow.cpp" />
     <ClCompile Include="CategoryHandler.cpp" />
+    <ClCompile Include="DataManager.cpp" />
     <ClCompile Include="Definitions.h" />
     <ClCompile Include="FilomenaApp.cpp" />
     <ClCompile Include="ItemHandler.cpp" />
@@ -149,6 +154,7 @@
   <ItemGroup>
     <ClInclude Include="AddWindow.h" />
     <ClInclude Include="CategoryHandler.h" />
+    <ClInclude Include="DataManager.h" />
     <ClInclude Include="Events.h" />
     <ClInclude Include="FilomenaApp.h" />
     <ClInclude Include="ItemHandler.h" />
@@ -160,6 +166,7 @@
     <ClInclude Include="SectionHandler.h" />
     <ClInclude Include="SharedForHandlers.h" />
   </ItemGroup>
+  <Import Project="Filomena.Deploy.targets" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

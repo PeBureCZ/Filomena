@@ -35,12 +35,13 @@ void AddWindow::initialize() noexcept
 	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
 	closeButton->setAlignment(GuiAlign::TopRight);
 	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
-	closeButton->setButtonText("X", 10, GuiAlign::MiddleCenter, MgeColor(255, 50, 50));
+	closeButton->setButtonText("X", 10, GuiAlign::MiddleCenter);
 	m_windowBackground->addWidget(closeButton);
 	setCloseButton(closeButton);
 
 	MgeImage acceptImg = MgeImage::loadImageFromDefaultFolder("accept", GraphicItemLayer::WINDOW_LAYER);
-	auto acceptButton = mge::createButton(FPoint(-5.f, -5.f), std::move(acceptImg), GraphicItemLayer::WINDOW_LAYER);
+	auto textureId = acceptImg.getTextureID();
+	auto acceptButton = mge::createButton(FPoint(-5.f, -5.f), std::move(acceptImg), textureId, textureId, GraphicItemLayer::WINDOW_LAYER);
 	acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
 	acceptButton->setMouseOverButtonColor(MgeColor(200, 255, 200));
 	acceptButton->setDefaultButtonColor(MgeColor(255, 255, 255));
