@@ -211,7 +211,7 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	auto mgeVersionText = mge::createTextFrame(FPoint(-5, -5), ISize(1, 1), versionText, 12);
 	mgeVersionText->setAlignment(GuiAlign::BottomRight);
 	mgeVersionText->setTextsAlign(GuiAlign::BottomRight);
-	mgeVersionText->setTextColor(MgeColor(120, 120, 120));
+	mgeVersionText->setTextLineColor(MgeColor(120, 120, 120));
 	sumText->addWidget(mgeVersionText);
 
 	m_sumText = sumText;

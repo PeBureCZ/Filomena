@@ -1,9 +1,12 @@
-#include "addWindow.h"
+#include "AddWindow.h"
 
 #include "MgeButton.h"
 #include "Definitions.h"
 #include "MgeTextFrame.h"
 #include "Events.h"
+
+constexpr MgeColor INPUT_COLOR = MgeColor(240, 240, 240);
+constexpr MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);
 
 AddWindow::AddWindow(const ISize& size)
 	: MgeWindow(FPoint(200, 200), size) //is defined during initialisation
@@ -32,6 +35,9 @@ void AddWindow::initialize() noexcept
 	auto blockFrame = mge::createFrame(FPoint(), ISize(size.width, HEADER_HEIGHT_PXLS), GraphicItemLayer::WINDOW_LAYER);
 	m_windowBackground->addWidget(blockFrame);
 
+	auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), getHeaderText(), 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
+	m_windowBackground->addWidget(headerTextFrame);
+
 	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
 	closeButton->setAlignment(GuiAlign::TopRight);
 	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
@@ -48,37 +54,34 @@ void AddWindow::initialize() noexcept
 	acceptButton->setAlignment(GuiAlign::BottomRight);
 	m_windowBackground->addWidget(acceptButton);
 
-	auto shape = mgeShape::Rectangle<int>(IPoint(), ISize(size.width, HEADER_HEIGHT_PXLS));
-	std::vector<Trigger<int>> snapCollision = { Trigger<int>(true, std::move(shape)) };
+	m_textFrame = mge::createEditableTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", AddWindowConstants::INPUT_TEXT_SIZE_PXLS,
+		GraphicItemLayer::WINDOW_LAYER, MgeColor(), INPUT_COLOR);
+	m_textFrame->setDefaultNewTextSize(AddWindowConstants::INPUT_TEXT_SIZE_PXLS);
+	m_textFrame->setUnderEditColors(INPUT_COLOR, INPUT_UNDER_EDIT_COLOR);
+	m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
+	m_windowBackground->addWidget(m_textFrame);
+	m_textFrame->requestFocus(); //user can type immediately
+
+	layout();
 }
 
-void AddWindow::setValueText(const std::string& value)
-{
-	if (m_textFrame && m_textFrame->editTextLines().size() > 0)
-		m_textFrame->editTextLines()[0].setText(value);
-}
-
-void AddWindow::onTextKeyEntered(const std::string& utf8Char)
-{
-	if (m_textFrame)
-	{
-		auto& textLines = m_textFrame->editTextLines();
-		if (textLines.size() == 0)
-			m_textFrame->addTextLine(utf8Char, m_textFrame->getDefaultNewTextSize());
-		else
-			textLines.front().appendText(utf8Char);
-	}
-}
-
-std::string AddWindow::getFiledText()
+void AddWindow::clearFieldText()
 {
 	if (!m_textFrame)
-		return {};
-	const auto& textLines = m_textFrame->getTextLines();
-	_ASSERT(textLines.size() >= 0);
-	if (textLines.size() == 0)
-		return {};
-	return textLines.front().getText();
+		return;
+	m_textFrame->clear();
+	m_textFrame->requestFocus(); //focus is lost when the accept button is clicked
+}
+
+void AddWindow::onAcceptClick()
+{
+	const std::string text = getFieldText();
+	if (text.empty())
+	{
+		clearFieldText(); //removes empty lines created by Enter
+		return;
+	}
+	onAcceptText(text);
 }
 
 void AddWindow::onKeyClick(const KeyPressEvent& event)
@@ -87,98 +90,44 @@ void AddWindow::onKeyClick(const KeyPressEvent& event)
 		onAcceptClick();
 }
 
-AddSectionWindow::AddSectionWindow(const ISize& size)
+std::string AddWindow::getFieldText() const
 {
-	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
+	if (!m_textFrame)
+		return {};
+
+	std::string text;
+	for (const auto& textLine : m_textFrame->getTextLines()) //Enter in the focused field adds a new line
+		text += textLine.getText();
+	return text;
 }
 
-void AddSectionWindow::onAcceptClick()
+void AddSectionWindow::onAcceptText(const std::string& text)
 {
-	const std::string name = getFiledText();
-	_ASSERT(name.size() > 0); //not solved yet
-	if (name.size() > 0)
-		sendEvent(AcceptSectionNameEvent{ name });
+	sendEvent(AcceptSectionNameEvent{ text });
 }
 
-void AddSectionWindow::initialize() noexcept
+std::wstring AddSectionWindow::getHeaderText() const
 {
-	AddWindow::initialize();
-	if (m_windowBackground)
-	{
-		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat sekci", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
-		m_windowBackground->addWidget(headerTextFrame);
-
-		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
-		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240,240,240));
-		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
-		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
-		m_windowBackground->addWidget(m_textFrame);
-	}
-	layout();
+	return L"Pøidat sekci";
 }
 
-AddCategoryWindow::AddCategoryWindow(const ISize& size)
+void AddCategoryWindow::onAcceptText(const std::string& text)
 {
-	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
+	sendEvent(AcceptCategoryNameEvent{ text });
 }
 
-void AddCategoryWindow::onAcceptClick()
+std::wstring AddCategoryWindow::getHeaderText() const
 {
-	const std::string name = getFiledText();
-	_ASSERT(name.size() > 0); //not solved yet
-	if (name.size() > 0)
-		sendEvent(AcceptCategoryNameEvent{ name });
+	return L"Pøidat kategorii";
 }
 
-void AddCategoryWindow::initialize() noexcept
+void AddItemWindow::onAcceptText(const std::string& text)
 {
-	AddWindow::initialize();
-	if (m_windowBackground)
-	{
-		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat kategorii", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
-		m_windowBackground->addWidget(headerTextFrame);
-
-		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
-		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240, 240, 240));
-		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
-		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
-		m_windowBackground->addWidget(m_textFrame);
-	}
-	layout();
+	sendEvent(AcceptItemNameEvent{ text });
+	clearFieldText(); //window stays open for the next item
 }
 
-AddItemWindow::AddItemWindow(const ISize& size)
+std::wstring AddItemWindow::getHeaderText() const
 {
-	bindEvent<TextKeyEnteredEvent>([this](const TextKeyEnteredEvent& event) { onTextKeyEntered(event.m_textAsUtf8); });
+	return L"Pøidat položku";
 }
-
-void AddItemWindow::onAcceptClick()
-{
-	std::string name = getFiledText();
-	_ASSERT(name.size() > 0); //not solved yet
-	if (name.size() > 0)
-	{
-		if (name[0] == '\r') //todo: can contain 'enter' or other chars now -> use validator instead of hard remove
-			name = name.substr(1, name.size());
-		sendEvent(AcceptItemNameEvent{ name });
-	}
-	setValueText("");
-}
-
-void AddItemWindow::initialize() noexcept
-{
-	AddWindow::initialize();
-	if (m_windowBackground)
-	{
-		auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), L"Pøidat položku", 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
-		m_windowBackground->addWidget(headerTextFrame);
-
-		constexpr unsigned int DEFAULT_TEXT_SIZE = 38;
-		m_textFrame = mge::createTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", DEFAULT_TEXT_SIZE, GraphicItemLayer::WINDOW_LAYER, MgeColor(), MgeColor(240, 240, 240));
-		m_textFrame->setDefaultNewTextSize(DEFAULT_TEXT_SIZE);
-		m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
-		m_windowBackground->addWidget(m_textFrame);
-	}
-	layout();
-}
-

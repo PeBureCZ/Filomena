@@ -44,7 +44,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	topListBar->setTextsAlign(GuiAlign::TopCenter);
 
 	auto sectionButtonInvisBorder = mge::createFrame(FPoint(-10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
-	sectionButtonInvisBorder->setColor(0, 0, 0, 0);
+	sectionButtonInvisBorder->setColor(INVIS_COLOR);
 	sectionButtonInvisBorder->setAlignment(GuiAlign::MiddleRight);
 	MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder("plus_button", GraphicItemLayer::GUI_LAYER); 
 	auto addSectionBut = mge::createButton(FPoint(), std::move(buttonImage));
@@ -56,7 +56,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	sectionButtonInvisBorder->addWidget(addSectionBut);
 
 	auto referenceButtonInvisBorder = mge::createFrame(FPoint(10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
-	referenceButtonInvisBorder->setColor(0, 0, 0, 0);
+	referenceButtonInvisBorder->setColor(INVIS_COLOR);
 	referenceButtonInvisBorder->setAlignment(GuiAlign::MiddleLeft);
 	MgeImage buttonReferenceImage = MgeImage::loadImageFromDefaultFolder("save_button", GraphicItemLayer::GUI_LAYER);
 	auto addSaveButton = mge::createButton(FPoint(), std::move(buttonReferenceImage));

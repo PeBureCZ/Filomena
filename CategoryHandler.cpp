@@ -105,7 +105,7 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	//ADD BUT
 	auto invisFrameAroundAddButton = mge::createFrame(FPoint(), borderSize);
 	invisFrameAroundAddButton->setMaxSize(borderSize);
-	invisFrameAroundAddButton->setColor(0, 0, 0, 0);
+	invisFrameAroundAddButton->setColor(INVIS_COLOR);
 	butSizer->addWidget(invisFrameAroundAddButton);
 	auto addButton = mge::createButton(FPoint(), std::move(buttonAddImage));
 	addButton->setAlignment(GuiAlign::MiddleCenter);
@@ -117,7 +117,7 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	//REFERENCE BUT
 	auto invisFrameAroundRefButton = mge::createFrame(FPoint(), borderSize);
 	invisFrameAroundRefButton->setMaxSize(borderSize);
-	invisFrameAroundRefButton->setColor(0, 0, 0, 0);
+	invisFrameAroundRefButton->setColor(INVIS_COLOR);
 	butSizer->addWidget(invisFrameAroundRefButton);
 	auto addRefButton = mge::createButton(FPoint(), std::move(buttonRefImage));
 	addRefButton->setAlignment(GuiAlign::MiddleCenter);
@@ -128,7 +128,7 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	//ARROW UP BUT
 	auto invisFrameAroundArrowUpButton = mge::createFrame(FPoint(), borderSize);
 	invisFrameAroundArrowUpButton->setMaxSize(borderSize);
-	invisFrameAroundArrowUpButton->setColor(0, 0, 0, 0);
+	invisFrameAroundArrowUpButton->setColor(INVIS_COLOR);
 	butSizer->addWidget(invisFrameAroundArrowUpButton);
 	m_arrowUpBut = mge::createButton(FPoint(), std::move(arrowUpButImage));
 	m_arrowUpBut->setAlignment(GuiAlign::MiddleCenter);
@@ -141,7 +141,7 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	//ARROW DOWN BUT
 	auto invisFrameAroundArrowDownButton = mge::createFrame(FPoint(), borderSize);
 	invisFrameAroundArrowDownButton->setMaxSize(borderSize);
-	invisFrameAroundArrowDownButton->setColor(0, 0, 0, 0);
+	invisFrameAroundArrowDownButton->setColor(INVIS_COLOR);
 	butSizer->addWidget(invisFrameAroundArrowDownButton);
 	m_arrowDownBut = mge::createButton(FPoint(), std::move(arrowDownButImage));
 	m_arrowDownBut->setAlignment(GuiAlign::MiddleCenter);

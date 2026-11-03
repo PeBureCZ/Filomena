@@ -1,5 +1,5 @@
 #pragma once
-#include "MgeWindow.h"	
+#include "MgeWindow.h"
 
 #include <string>
 
@@ -9,6 +9,7 @@ namespace AddWindowConstants
 {
     constexpr int WIN_WIDTH_PXLS = 400;
     constexpr int WIN_height_PXLS = 160;
+    constexpr unsigned int INPUT_TEXT_SIZE_PXLS = 38;
 }
 
 class MgeTextFrame;
@@ -19,43 +20,50 @@ public:
     AddWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
 
     void initialize() noexcept override;
-    void setValueText(const std::string& value);
-
 
 protected:
-    void onTextKeyEntered(const std::string& utf8Char);
-    std::string getFiledText();
-    virtual void onAcceptClick() = 0;
+    //called with non-empty text from the input field (by Enter or by the accept button)
+    virtual void onAcceptText(const std::string& text) = 0;
+    [[nodiscard]] virtual std::wstring getHeaderText() const = 0;
 
+    void clearFieldText();
+
+private:
     std::shared_ptr<MgeTextFrame> m_textFrame;
     mge::Frame m_windowBackground;
+
+    void onAcceptClick();
     void onKeyClick(const KeyPressEvent& event);
+    [[nodiscard]] std::string getFieldText() const;
 };
 
 class AddSectionWindow : public AddWindow
 {
 public:
-    AddSectionWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
-    void onAcceptClick() override;
-    void initialize() noexcept override;
+    using AddWindow::AddWindow;
 
-private:
+protected:
+    void onAcceptText(const std::string& text) override;
+    [[nodiscard]] std::wstring getHeaderText() const override;
 };
 
 class AddCategoryWindow : public AddWindow
 {
 public:
-    AddCategoryWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
-    void onAcceptClick() override;
-    void initialize() noexcept override;
-private:
+    using AddWindow::AddWindow;
+
+protected:
+    void onAcceptText(const std::string& text) override;
+    [[nodiscard]] std::wstring getHeaderText() const override;
 };
 
 class AddItemWindow : public AddWindow
 {
 public:
-    AddItemWindow(const ISize& size = ISize(AddWindowConstants::WIN_WIDTH_PXLS, AddWindowConstants::WIN_height_PXLS));
-    void onAcceptClick() override;
-    void initialize() noexcept override;
+    using AddWindow::AddWindow;
+
+protected:
+    void onAcceptText(const std::string& text) override;
+    [[nodiscard]] std::wstring getHeaderText() const override;
 };
 
