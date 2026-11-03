@@ -47,31 +47,35 @@ struct ItemButtonClickEvent
 
 struct AcceptSectionNameEvent
 {
-    AcceptSectionNameEvent(const std::string& sectionName_utf8)
-        : m_sectionName(sectionName_utf8)
+    AcceptSectionNameEvent(const std::string& sectionName_utf8, const std::string& iconName)
+        : m_sectionName(sectionName_utf8), m_iconName(iconName)
     {}
     MGE_EVENT_TYPE = AcceptSectionName;
     std::string m_sectionName; //utf8
+    std::string m_iconName;
 };
 
 struct AcceptCategoryNameEvent
 {
-    AcceptCategoryNameEvent(const std::string& categoryName_utf8)
-        : m_categoryName(categoryName_utf8)
+    AcceptCategoryNameEvent(const std::string& categoryName_utf8, const std::string& iconName)
+        : m_categoryName(categoryName_utf8), m_iconName(iconName)
     {
     }
     MGE_EVENT_TYPE = AcceptCategoryName;
     std::string m_categoryName; //utf8
+    std::string m_iconName;
 };
 
 struct AcceptItemNameEvent
 {
-    AcceptItemNameEvent(const std::string& itemName_utf8)
-        : m_itemName(itemName_utf8)
+    AcceptItemNameEvent(const std::string& itemName_utf8, const std::string& iconName, const std::string& description_utf8)
+        : m_itemName(itemName_utf8), m_iconName(iconName), m_description(description_utf8)
     {
     }
     MGE_EVENT_TYPE = AcceptItemName;
     std::string m_itemName; //utf8
+    std::string m_iconName;
+    std::string m_description; //utf8, may be empty
 };
 
 struct UpdateCategoriesEvent

@@ -34,11 +34,11 @@ private:
 	[[nodiscard]] ISize getMaxCategorySize() const;
 	[[nodiscard]] size_t getMaxCategoryCount() const;
 
-	void createNewCategory(const std::string& name);
+	void createNewCategory(const std::string& name, const std::string& iconName);
 	void createCategoryButton(const std::string& name);
 	void displayArrowButtons(bool visible);
 	void createCategoryWindow();
-	void onAcceptCreateCategoryEvent(const std::string& newSectionName);
+	void onAcceptCreateCategoryEvent(const std::string& newCategoryName, const std::string& iconName);
 
 	void onCategoryButtonClick(uintptr_t buttonId);
 	void onUpArrowClick();

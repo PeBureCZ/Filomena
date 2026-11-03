@@ -23,7 +23,7 @@ ItemHandler::ItemHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
-	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent& event) { onAcceptCreateItemEvent(event.m_itemName); });
+	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent& event) { onAcceptCreateItemEvent(event); });
 	bindEvent<UpdateItemsEvent>([this](const UpdateItemsEvent&) { updateAllRows(); });
 }
 
@@ -89,20 +89,22 @@ void ItemHandler::updateAllRows()
 		}
 	}
 
-	setItemNames(category);
+	setItemValues(category);
 	recalculateItemsValue();
 
 	makeLayout();
 }
 
-void ItemHandler::createNewItem(const std::string& name)
+void ItemHandler::createNewItem(const std::string& value, const std::string& iconName, const std::string& description)
 {
 	auto category = Filomena::getSafeListData()->getActiveCategory();
 	_ASSERT(m_itemSizer && !m_parentSizer.expired() && category);
 	if (!m_itemSizer || m_parentSizer.expired() || !category)
 		return;
 
-	category->editElements().push_back(std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Item));
+	auto item = std::make_shared<BudgetElement>(value, BudgetElement::ElemendType::Item, iconName);
+	item->setDescription(description);
+	category->editElements().push_back(std::move(item));
 
 	size_t maxRowCount = getMaxItemsInRow();
 	if (m_itemRows.size() > 0)
@@ -115,17 +117,17 @@ void ItemHandler::createNewItem(const std::string& name)
 				continue;
 			if (row->getItemCount() < maxRowCount)
 			{
-				row->createItemButton(name);
+				row->createItemButton(value);
 				created = true;
 				break;
 			}
 		}
 
 		if (!created)
-			createNewRow(name);
+			createNewRow(value);
 	}
 	else
-		createNewRow(name);
+		createNewRow(value);
 
 	updateAllRows();
 }
@@ -228,13 +230,13 @@ void ItemHandler::createAddItemWindow()
 		winParent->addWidget(std::move(newAddWindow));
 }
 
-void ItemHandler::onAcceptCreateItemEvent(const std::string& newItemName)
+void ItemHandler::onAcceptCreateItemEvent(const AcceptItemNameEvent& event)
 {
-	_ASSERT(newItemName.size() > 0);
-	createNewItem(newItemName);
+	_ASSERT(!event.m_itemName.empty());
+	createNewItem(event.m_itemName, event.m_iconName, event.m_description);
 }
 
-void ItemHandler::setItemNames(const std::shared_ptr<BudgetElement>& category)
+void ItemHandler::setItemValues(const std::shared_ptr<BudgetElement>& category)
 {
 	_ASSERT(category);
 	if (!category)
@@ -270,7 +272,7 @@ void ItemHandler::setItemNames(const std::shared_ptr<BudgetElement>& category)
 				break;
 
 		}
-		actualRow->setItemName(actualItemIndex % itemsInRow, item->getName());
+		actualRow->setItemName(actualItemIndex % itemsInRow, item->getValue());
 		_ASSERT(actualItemIndex < allItems.size());
 		++actualItemIndex;
 	}
@@ -302,7 +304,7 @@ void ItemHandler::recalculateItemsValue()
 		_ASSERT(item);
 		if (!item)
 			continue;
-		double value = mgeCore::fromStringToDouble(item->getName(), mgeCore::DecimalSeparator::DotAndComma);
+		double value = mgeCore::fromStringToDouble(item->getValue(), mgeCore::DecimalSeparator::DotAndComma);
 		totalValue += value;
 	}
 	sumText->clear();

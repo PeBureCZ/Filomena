@@ -16,7 +16,7 @@ CategoryHandler::CategoryHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
-	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName); }); 
+	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName, event.m_iconName); }); 
 	bindEvent<CategoryButtonClickEvent>([this](const CategoryButtonClickEvent& event) { onCategoryButtonClick(event.buttonId); });
 	bindEvent<UpdateCategoriesEvent>([this](const UpdateCategoriesEvent&) { updateAllCategoryButtons(); });
 }
@@ -238,7 +238,7 @@ void CategoryHandler::updateAllCategoryButtons()
 			if (auto but = m_categoryGuiElements[buttonIndex].button.lock())
 			{
 				but->setMaxSize(maxCategoryElementSize);
-				but->setButtonText(section->getName());
+				but->setButtonText(section->getValue());
 			}
 		}
 	}
@@ -295,12 +295,15 @@ size_t CategoryHandler::getMaxCategoryCount() const
 	return (std::max)(0, (size.height - CATEGORY_MENU_HEIGHT) / CATEGORY_SIZE.height);
 }
 
-void CategoryHandler::createNewCategory(const std::string& name)
+void CategoryHandler::createNewCategory(const std::string& name, const std::string& iconName)
 {
 	auto listData = Filomena::getSafeListData();
 	_ASSERT(listData->getActiveSection());
 	if (auto activeSection = listData->getActiveSection())
-		activeSection->editElements().push_back(std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Category));
+	{
+		auto category = std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Category, iconName);
+		activeSection->editElements().push_back(std::move(category));
+	}
 }
 
 void CategoryHandler::displayArrowButtons(bool visible)
@@ -321,7 +324,7 @@ void CategoryHandler::createCategoryWindow()
 		winParent->addWidget(std::move(newAddWindow));
 }
 
-void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategoryName)
+void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategoryName, const std::string& iconName)
 {
 	_ASSERT(newCategoryName.size() > 0);
 	if (!m_categoryAddWindow.expired())
@@ -334,7 +337,7 @@ void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategory
 	_ASSERT(listData->getActiveSection());
 	if (auto activeSection = listData->getActiveSection())
 	{
-		createNewCategory(newCategoryName);
+		createNewCategory(newCategoryName, iconName);
 		createCategoryButton(newCategoryName);
 		makeLayout();
 	}

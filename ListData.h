@@ -29,7 +29,7 @@ public:
 	[[nodiscard]] std::optional<size_t> getActiveCategoryIndex();
 
 
-	void addSection(const std::string& name);
+	void addSection(const std::string& name, const std::string& iconName);
 
 	void setActiveSection(size_t sectionIndex);
 	void setActiveCategory(size_t categoryIndex);

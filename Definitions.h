@@ -11,6 +11,8 @@ constexpr inline ISize CATEGORY_SIZE(CATEGORY_BUTTON_SIZE.width + 2 * CATEGORY_B
 
 constexpr inline unsigned int BORDER_WIDTH_PXLS = 2;
 
+constexpr inline const char* DEFAULT_ICON_NAME = "icon_cart";
+
 constexpr inline ISize SECTION_BUTTON_SIZE(150, 45);
 constexpr inline int SECTION_BUTTON_MARGIN = 4;
 constexpr inline ISize SECTION_SIZE(SECTION_BUTTON_SIZE.width + 2 * SECTION_BUTTON_MARGIN, SECTION_BUTTON_SIZE.height + 2 * SECTION_BUTTON_MARGIN);

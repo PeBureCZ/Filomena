@@ -13,6 +13,7 @@ class AddItemWindow;
 class MgeButton;
 class MgeSizer;
 class MgeTextFrame;
+struct AcceptItemNameEvent;
 
 class ItemHandler : public MgeActor
 {
@@ -33,12 +34,12 @@ private:
 	void onResize();
 	void makeLayout();
 
-	void createNewItem(const std::string& name);
+	void createNewItem(const std::string& value, const std::string& iconName, const std::string& description);
 	void clearAllItems();
 	void displayArrowButtons(bool visible);
 	void createAddItemWindow();
-	void onAcceptCreateItemEvent(const std::string& newItemName);
-	void setItemNames(const std::shared_ptr<BudgetElement>& category);
+	void onAcceptCreateItemEvent(const AcceptItemNameEvent& event);
+	void setItemValues(const std::shared_ptr<BudgetElement>& category);
 	std::shared_ptr<ItemRow> createNewRow(const std::string& newItemName = "");
 
 	void recalculateItemsValue();

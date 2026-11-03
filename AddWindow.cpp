@@ -7,21 +7,26 @@
 
 constexpr MgeColor INPUT_COLOR = MgeColor(240, 240, 240);
 constexpr MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);
+constexpr MgeColor LABEL_COLOR = MgeColor(120, 120, 120);
+constexpr unsigned char DEFAULT_ICON_ALPHA = 100;
+
+constexpr int HEADER_HEIGHT_PXLS = 30;
+constexpr int LABEL_HEIGHT_PXLS = 20;
 
 AddWindow::AddWindow(const ISize& size)
-	: MgeWindow(FPoint(200, 200), size) //is defined during initialisation
+	: MgeWindow(FPoint(200, 200), size)
 {
 	bindEvent<KeyPressEvent>([this](const KeyPressEvent& event) { onKeyClick(event); });
 }
 
 void AddWindow::initialize() noexcept
 {
+	using namespace AddWindowConstants;
+
 	auto winParent = std::dynamic_pointer_cast<MgeWidget>(getParent());
 	_ASSERT(winParent);
 	if (!winParent)
 		return;
-
-	constexpr int HEADER_HEIGHT_PXLS = 30;
 
 	auto size = getSize();
 	auto renderWinSize = ML_wrapper::getGlobalMlWrapper()->getRenderWindowSize();
@@ -54,19 +59,76 @@ void AddWindow::initialize() noexcept
 	acceptButton->setAlignment(GuiAlign::BottomRight);
 	m_windowBackground->addWidget(acceptButton);
 
-	m_textFrame = mge::createEditableTextFrame(FPoint(5, 50), ISize(AddWindowConstants::WIN_WIDTH_PXLS - 10, 60), L"", AddWindowConstants::INPUT_TEXT_SIZE_PXLS,
-		GraphicItemLayer::WINDOW_LAYER, MgeColor(), INPUT_COLOR);
-	m_textFrame->setDefaultNewTextSize(AddWindowConstants::INPUT_TEXT_SIZE_PXLS);
-	m_textFrame->setUnderEditColors(INPUT_COLOR, INPUT_UNDER_EDIT_COLOR);
-	m_textFrame->setTextsAlign(GuiAlign::BottomCenter);
-	m_windowBackground->addWidget(m_textFrame);
-	m_textFrame->requestFocus(); //user can type immediately
+	const float labelY = static_cast<float>(HEADER_HEIGHT_PXLS + MARGIN_PXLS);
+	const float fieldY = labelY + LABEL_HEIGHT_PXLS;
+	const int fieldsX = MARGIN_PXLS + ICON_SIZE_PXLS + MARGIN_PXLS;
+	const int nameWidth = (hasDescription()) ? ITEM_VALUE_WIDTH_PXLS : size.width - fieldsX - MARGIN_PXLS;
+	const int nameX = size.width - MARGIN_PXLS - nameWidth;
+
+	createLabel(FPoint(static_cast<float>(MARGIN_PXLS), labelY), L"Ikona");
+	createIconButton(FPoint(static_cast<float>(MARGIN_PXLS), fieldY));
+
+	if (hasDescription())
+	{
+		createLabel(FPoint(static_cast<float>(fieldsX), labelY), L"Popis");
+		m_descriptionFrame = createInputField(FPoint(static_cast<float>(fieldsX), fieldY),
+			ISize(nameX - MARGIN_PXLS - fieldsX, ICON_SIZE_PXLS), DESCRIPTION_TEXT_SIZE_PXLS, GuiAlign::MiddleLeft);
+		m_descriptionFrame->setPadding(5);
+	}
+
+	createLabel(FPoint(static_cast<float>(nameX), labelY), getNameLabelText());
+	m_textFrame = createInputField(FPoint(static_cast<float>(nameX), fieldY), ISize(nameWidth, ICON_SIZE_PXLS),
+		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter);
+
+	m_textFrame->requestFocus(); //user can type immediately (no extra click needed)
 
 	layout();
 }
 
-void AddWindow::clearFieldText()
+std::wstring AddWindow::getNameLabelText() const
 {
+	return L"N\u00e1zev"; //only czech localization is supported for now
+}
+
+void AddWindow::createLabel(const FPoint& position, const std::wstring& text)
+{
+	auto label = mge::createTextFrame(position, ISize(1, 1), text, AddWindowConstants::LABEL_TEXT_SIZE_PXLS,
+		GraphicItemLayer::WINDOW_LAYER, LABEL_COLOR);
+	m_windowBackground->addWidget(label);
+}
+
+void AddWindow::createIconButton(const FPoint& position)
+{
+	const bool isDefaultIcon = m_iconName.empty();
+	MgeImage iconImg = MgeImage::loadImageFromDefaultFolder((isDefaultIcon) ? DEFAULT_ICON_NAME : m_iconName, GraphicItemLayer::WINDOW_LAYER);
+	_ASSERT(iconImg.getSize() == ISize(AddWindowConstants::ICON_SIZE_PXLS, AddWindowConstants::ICON_SIZE_PXLS));
+	m_iconButton = mge::createButton(position, std::move(iconImg), TextureId(), TextureId(), GraphicItemLayer::WINDOW_LAYER);
+
+	MgeColor defaultColor = DEF_GRAY_COLOR;
+	MgeColor mouseOverColor = DEF_BLUE_COLOR;
+	if (isDefaultIcon)
+		defaultColor.a = mouseOverColor.a = DEFAULT_ICON_ALPHA;
+	m_iconButton->setDefaultButtonColor(defaultColor);
+	m_iconButton->setMouseOverButtonColor(mouseOverColor);
+	//todo: icon selection - only the default icon exists now
+	m_windowBackground->addWidget(m_iconButton);
+}
+
+std::shared_ptr<MgeTextFrame> AddWindow::createInputField(const FPoint& position, const ISize& size, unsigned int textSize_pxls, GuiAlign textAlign)
+{
+	auto field = mge::createEditableTextFrame(position, size, L"", textSize_pxls, GraphicItemLayer::WINDOW_LAYER, MgeColor(), INPUT_COLOR);
+	field->setDefaultNewTextSize(textSize_pxls);
+	field->setUnderEditColors(INPUT_COLOR, INPUT_UNDER_EDIT_COLOR);
+	field->setTextsAlign(textAlign);
+	m_windowBackground->addWidget(field);
+	return field;
+}
+
+void AddWindow::clearFieldTexts()
+{
+	if (m_descriptionFrame)
+		m_descriptionFrame->clear();
+
 	if (!m_textFrame)
 		return;
 	m_textFrame->clear();
@@ -75,13 +137,13 @@ void AddWindow::clearFieldText()
 
 void AddWindow::onAcceptClick()
 {
-	const std::string text = getFieldText();
+	const std::string text = getFieldText(m_textFrame);
 	if (text.empty())
 	{
-		clearFieldText(); //removes empty lines created by Enter
+		clearFieldTexts();
 		return;
 	}
-	onAcceptText(text);
+	onAccept(text, m_iconName, getFieldText(m_descriptionFrame));
 }
 
 void AddWindow::onKeyClick(const KeyPressEvent& event)
@@ -90,44 +152,54 @@ void AddWindow::onKeyClick(const KeyPressEvent& event)
 		onAcceptClick();
 }
 
-std::string AddWindow::getFieldText() const
+std::string AddWindow::getFieldText(const std::shared_ptr<MgeTextFrame>& textFrame)
 {
-	if (!m_textFrame)
+	if (!textFrame)
 		return {};
 
 	std::string text;
-	for (const auto& textLine : m_textFrame->getTextLines()) //Enter in the focused field adds a new line
+	for (const auto& textLine : textFrame->getTextLines()) 
 		text += textLine.getText();
 	return text;
 }
 
-void AddSectionWindow::onAcceptText(const std::string& text)
+void AddSectionWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& /*description - not yet*/)
 {
-	sendEvent(AcceptSectionNameEvent{ text });
+	sendEvent(AcceptSectionNameEvent{ text, iconName });
 }
 
 std::wstring AddSectionWindow::getHeaderText() const
 {
-	return L"Pøidat sekci";
+	return L"P\u0159idat sekci";
 }
 
-void AddCategoryWindow::onAcceptText(const std::string& text)
+void AddCategoryWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& /*description - not yet*/)
 {
-	sendEvent(AcceptCategoryNameEvent{ text });
+	sendEvent(AcceptCategoryNameEvent{ text, iconName });
 }
 
 std::wstring AddCategoryWindow::getHeaderText() const
 {
-	return L"Pøidat kategorii";
+	return L"P\u0159idat kategorii";
 }
 
-void AddItemWindow::onAcceptText(const std::string& text)
+AddItemWindow::AddItemWindow(const ISize& size)
+	: AddWindow(size)
 {
-	sendEvent(AcceptItemNameEvent{ text });
-	clearFieldText(); //window stays open for the next item
+}
+
+void AddItemWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& description)
+{
+	sendEvent(AcceptItemNameEvent{ text, iconName, description });
+	clearFieldTexts(); //window stays open for the next item
 }
 
 std::wstring AddItemWindow::getHeaderText() const
 {
-	return L"Pøidat položku";
+	return L"P\u0159idat polo\u017eku";
+}
+
+std::wstring AddItemWindow::getNameLabelText() const
+{
+	return L"Hodnota";
 }

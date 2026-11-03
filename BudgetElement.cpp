@@ -1,24 +1,33 @@
 #include "BudgetElement.h"
 #include "ListData.h"
 
-BudgetElement::BudgetElement(std::string name, BudgetElement::ElemendType type)
-	: m_name(std::move(name)), m_type(type)
+BudgetElement::BudgetElement(std::string name, BudgetElement::ElemendType type, const std::string& iconName)
+	: m_value(std::move(name)), m_type(type), m_iconName(iconName)
 {
 	_ASSERT(m_type != ElemendType::Unknow);
 }
 
-BudgetElement& BudgetElement::operator=(BudgetElement&& other)
+BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
 {
-	this->m_name = std::move(other.m_name);
+	this->m_value = std::move(other.m_value);
+	this->m_iconName = std::move(other.m_iconName);
+	this->m_description = std::move(other.m_description);
 	this->m_type = other.m_type;
 	_ASSERT(m_type != ElemendType::Unknow);
 	return *this;
 }
 
-BudgetElement::BudgetElement(BudgetElement&& other)
-	: m_name(std::move(other.m_name)), m_type(other.m_type)
+BudgetElement::BudgetElement(BudgetElement&& other) noexcept
+	: m_value(std::move(other.m_value)), m_iconName(std::move(other.m_iconName))
+	, m_description(std::move(other.m_description)), m_type(other.m_type)
 {
 	_ASSERT(m_type != ElemendType::Unknow);
+}
+
+void BudgetElement::setDescription(const std::string& description)
+{
+	_ASSERT(m_type == ElemendType::Item || description.empty()); //only items have a description
+	m_description = description;
 }
 
 size_t BudgetElement::size()

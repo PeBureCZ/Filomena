@@ -66,9 +66,10 @@ PtrBudgetElement ListData::getActiveCategory()
     return section->getActiveElement();
 }
 
-void ListData::addSection(const std::string& name)
+void ListData::addSection(const std::string& name, const std::string& iconName)
 {
-    m_sections.emplace_back(std::make_unique<BudgetElement>(name, BudgetElement::ElemendType::Section));
+    auto section = std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Section, iconName);
+    m_sections.push_back(std::move(section));
 }
 
 void ListData::setActiveSection(size_t sectionIndex)

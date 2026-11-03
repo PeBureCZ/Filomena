@@ -7,7 +7,6 @@
 #include "microJson.h"
 #include "BudgetElement.h"
 
-constexpr std::string_view NAME = "name";
 constexpr std::string_view SECTIONS = "sections";
 constexpr std::string_view CATEGORIES = "categories";
 constexpr std::string_view IMAGE = "img";
@@ -16,7 +15,6 @@ constexpr std::string_view ITEMS = "items";
 constexpr std::string_view VALUE = "val";
 constexpr std::string_view SECTION_INDEX = "secIndx";
 constexpr std::string_view CATEGORY_INDEX = "catIndx";
-
 constexpr std::wstring_view SAVE_FOLDER = L"Saves";
 constexpr std::wstring_view TEMP_SAVE_FILE_NAME = L"output1.json";
 constexpr std::wstring_view UNFINISHED_SAVE_EXTENSION = L".tmp";
@@ -58,9 +56,9 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 			if (index >= 0)
 				activeCategoryIndex_opt = static_cast<size_t>(index);
 		}
-		else if (key == NAME && value.isString())
+		else if (key == VALUE && value.isString())
 		{
-			//not used yet - there is only one list ("2026")
+			//not used yet
 		}
 		else if (key == SECTIONS && value.isArray())
 		{
@@ -96,13 +94,21 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 	return data;
 }
 
-std::optional<std::string> DataManager::readName(const mjs::JsonValue& elementData)
+std::optional<std::string> DataManager::readString(const mjs::JsonValue& elementData, std::string_view key)
 {
 	const auto& element = elementData.asObject();
-	auto name_it = element.find(std::string(NAME));
-	if (name_it == element.end() || !name_it->second.isString())
+	auto value_it = element.find(std::string(key));
+	if (value_it == element.end() || !value_it->second.isString())
 		return std::nullopt;
-	return name_it->second.asString();
+	return value_it->second.asString();
+}
+
+std::string DataManager::readIconName(const mjs::JsonValue& elementData)
+{
+	auto iconName_opt = readString(elementData, IMAGE);
+	if (!iconName_opt)
+		return {}; //default icon
+	return iconName_opt.value();
 }
 
 void DataManager::loadSection(const mjs::JsonValue& sectionData, ListData& loadedListData)
@@ -111,12 +117,12 @@ void DataManager::loadSection(const mjs::JsonValue& sectionData, ListData& loade
 	if (!sectionData.isObject())
 		return;
 
-	auto name_opt = readName(sectionData);
+	auto name_opt = readString(sectionData, VALUE);
 	_ASSERT(name_opt);
 	if (!name_opt)
 		return;
 
-	loadedListData.addSection(name_opt.value());
+	loadedListData.addSection(name_opt.value(), readIconName(sectionData));
 	auto& section = loadedListData.editElements().back();
 
 	for (const auto& [key, value] : sectionData.asObject())
@@ -126,7 +132,7 @@ void DataManager::loadSection(const mjs::JsonValue& sectionData, ListData& loade
 			for (const auto& categoryData : value.asArray())
 				loadCategory(categoryData, *section);
 		}
-		else if (key != NAME)
+		else if (key != VALUE && key != IMAGE)
 		{
 			_ASSERT(false); //unhandled
 		}
@@ -143,23 +149,27 @@ void DataManager::loadCategory(const mjs::JsonValue& categoryData, BudgetElement
 	if (!categoryData.isObject())
 		return;
 
-	auto name_opt = readName(categoryData);
+	auto name_opt = readString(categoryData, VALUE);
 	_ASSERT(name_opt);
 	if (!name_opt)
 		return;
 
-	auto category = std::make_shared<BudgetElement>(name_opt.value(), BudgetElement::ElemendType::Category);
+	auto category = std::make_shared<BudgetElement>(name_opt.value(), BudgetElement::ElemendType::Category, readIconName(categoryData));
 	for (const auto& [key, value] : categoryData.asObject())
 	{
 		if (key == ITEMS)
 		{
 			loadItems(value, *category);
 		}
-		else if (key == IMAGE || key == DESCRIPTION)
+		else if (key == IMAGE)
 		{
-			//nothing yet
+			//not supported yet
 		}
-		else if (key != NAME)
+		else if (key == DESCRIPTION)
+		{
+			_ASSERT(false); //category description is not supported
+		}
+		else if (key != VALUE) //value (name) is selected above to make sure it is present
 		{
 			_ASSERT(false); //unhandled
 		}
@@ -174,27 +184,31 @@ void DataManager::loadItems(const mjs::JsonValue& itemsData, BudgetElement& cate
 		return;
 
 	for (const auto& itemData : itemsData.asArray())
-	{
-		_ASSERT(itemData.isObject());
-		if (!itemData.isObject())
-			continue;
+		loadItem(itemData, category);
+}
 
-		for (const auto& [key, value] : itemData.asObject())
-		{
-			if (key == IMAGE || key == DESCRIPTION)
-			{
-				//nothing yet
-			}
-			else if (key == VALUE && value.isString())
-			{
-				category.editElements().push_back(std::make_shared<BudgetElement>(value.asString(), BudgetElement::ElemendType::Item));
-			}
-			else
-			{
-				_ASSERT(false); //unhandled
-			}
-		}
-	}
+void DataManager::loadItem(const mjs::JsonValue& itemData, BudgetElement& category)
+{
+	_ASSERT(itemData.isObject());
+	if (!itemData.isObject())
+		return;
+
+	auto value_opt = readString(itemData, VALUE);
+	_ASSERT(value_opt);
+	if (!value_opt)
+		return;
+
+	auto item = std::make_shared<BudgetElement>(value_opt.value(), BudgetElement::ElemendType::Item, readIconName(itemData));
+	auto description_opt = readString(itemData, DESCRIPTION);
+	if (description_opt)
+		item->setDescription(description_opt.value());
+
+#ifdef _DEBUG
+	for (const auto& [key, value] : itemData.asObject())
+		_ASSERT(key == VALUE || key == IMAGE || key == DESCRIPTION); //unhandled
+#endif
+
+	category.editElements().push_back(std::move(item));
 }
 
 bool DataManager::saveData(const std::filesystem::path& path)
@@ -202,7 +216,7 @@ bool DataManager::saveData(const std::filesystem::path& path)
 	auto listData = Filomena::getSafeListData();
 	mjs::JsonObject root;
 
-	root.pushValue(NAME.data(), "2026");
+	root.pushValue(VALUE.data(), "2026");
 
 	mjs::JsonArray sections = buildSections(*listData);
 	if (!sections.getValues().empty())
@@ -246,7 +260,9 @@ mjs::JsonArray DataManager::buildSections(const ListData& listData)
 			continue;
 
 		mjs::JsonObject jsonSection;
-		jsonSection.pushValue(NAME.data(), section->getName());
+		jsonSection.pushValue(VALUE.data(), section->getValue());
+		if (!section->getIconName().empty()) //missing key == default icon
+			jsonSection.pushValue(IMAGE.data(), section->getIconName());
 
 		mjs::JsonArray jsonCategories;
 		for (const auto& category : section->getElements())
@@ -268,9 +284,9 @@ mjs::JsonArray DataManager::buildSections(const ListData& listData)
 mjs::JsonObject DataManager::buildCategory(const BudgetElement& category)
 {
 	mjs::JsonObject jsonCategory;
-	jsonCategory.pushValue(NAME.data(), category.getName());
-	jsonCategory.pushValue(IMAGE.data(), "not_yet");
-	jsonCategory.pushValue(DESCRIPTION.data(), "not_yet");
+	jsonCategory.pushValue(VALUE.data(), category.getValue());
+	if (!category.getIconName().empty()) //missing key == default icon
+		jsonCategory.pushValue(IMAGE.data(), category.getIconName());
 
 	mjs::JsonArray jsonItems;
 	for (const auto& item : category.getElements())
@@ -280,9 +296,11 @@ mjs::JsonObject DataManager::buildCategory(const BudgetElement& category)
 			continue;
 
 		mjs::JsonObject jsonItem;
-		jsonItem.pushValue(VALUE.data(), item->getName());
-		jsonItem.pushValue(IMAGE.data(), "not_yet");
-		jsonItem.pushValue(DESCRIPTION.data(), "not_yet");
+		jsonItem.pushValue(VALUE.data(), item->getValue());
+		if (!item->getIconName().empty()) //missing key == default icon
+			jsonItem.pushValue(IMAGE.data(), item->getIconName());
+		if (!item->getDescription().empty()) //missing key == empty description
+			jsonItem.pushValue(DESCRIPTION.data(), item->getDescription());
 		jsonItems.moveValue(jsonItem.move());
 	}
 

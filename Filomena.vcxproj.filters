@@ -54,7 +54,7 @@
       <Filter>Gui</Filter>
     </ClCompile>
     <ClCompile Include="DataManager.cpp">
-      <Filter>Main</Filter>
+      <Filter>Gui</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -97,5 +97,11 @@
     <ClInclude Include="DataManager.h">
       <Filter>Gui</Filter>
     </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-graphics$(FilomenaSfmlSuffix)-3.dll" />
+    <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-window$(FilomenaSfmlSuffix)-3.dll" />
+    <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-system$(FilomenaSfmlSuffix)-3.dll" />
+    <CopyFileToFolders Include="$(FilomenaMjsDll)" />
   </ItemGroup>
 </Project>

@@ -22,7 +22,7 @@ SectionHandler::SectionHandler()
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<SectionButtonClickEvent>([this](const SectionButtonClickEvent& event) { onSectionButtonClick(event.buttonId); });
-	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent& event) { onAcceptCreateSectionEvent(event.m_sectionName); });
+	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent& event) { onAcceptCreateSectionEvent(event.m_sectionName, event.m_iconName); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -229,9 +229,9 @@ void SectionHandler::createSectionButton(const std::string& name)
 	m_sectionSizer->addWidget(invisFrameAroundButton);
 }
 
-void SectionHandler::createNewSection(const std::string& name)
+void SectionHandler::createNewSection(const std::string& name, const std::string& iconName)
 {
-	Filomena::getSafeListData()->addSection(name);
+	Filomena::getSafeListData()->addSection(name, iconName);
 }
 
 void SectionHandler::makeLayout()
@@ -299,7 +299,7 @@ void SectionHandler::updateAllSectionButtons()
 
 		if (auto but = m_sectionGuiElements[buttonIndex].button.lock())
 		{
-			but->setButtonText(section->getName());
+			but->setButtonText(section->getValue());
 			but->setMaxSize(maxSectionElementSize);
 		}
 	}
@@ -404,7 +404,7 @@ void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
 	}
 }
 
-void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionName)
+void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName)
 {
 	_ASSERT(newSectionName.size() > 0);
 
@@ -413,7 +413,7 @@ void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionNam
 		m_sectionAddWindow.lock()->closeWindow();
 		m_sectionAddWindow.reset(); //close window
 	}
-	createNewSection(newSectionName);
+	createNewSection(newSectionName, iconName);
 	createSectionButton(newSectionName);
 	makeLayout();
 }
