@@ -38,6 +38,7 @@ void ItemRow::createItemButton(const std::string& item)
 	auto buttonClickLambda = [this, item, buttonId = buttonPart->getId()]()
 		{ sendEvent(ItemButtonClickEvent(buttonId)); };
 	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
+	buttonPart->setOnRMBClick([this, buttonId = buttonPart->getId()]() { sendEvent(ItemButtonRmbClickEvent(buttonId)); });
 
 	buttonPart->setAlignment(GuiAlign::MiddleCenter);
 	m_itemGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
@@ -77,4 +78,9 @@ void ItemRow::setItemName(size_t indexInRow, const std::string& name)
 size_t ItemRow::getItemCount() const noexcept
 {
 	return m_itemGuiElements.size();
+}
+
+std::optional<size_t> ItemRow::getItemIndex(uintptr_t buttonId) const
+{
+	return findButtonIndex(m_itemGuiElements, buttonId);
 }

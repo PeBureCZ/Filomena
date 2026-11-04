@@ -30,6 +30,12 @@ public:
 
 
 	void addSection(const std::string& name, const std::string& iconName);
+	/**removes a section, or also a category / item when allowRecursive (with all its children),
+	the active section index is kept on the same section, false when not found*/
+	[[nodiscard]] bool removeElement(const PtrBudgetElement& element, bool allowRecursive = true);
+	/**removes the section at the index (with all its categories and items), the active section index is kept on the same section,
+	false when out of range*/
+	[[nodiscard]] bool removeElement(size_t index);
 
 	void setActiveSection(size_t sectionIndex);
 	void setActiveCategory(size_t categoryIndex);

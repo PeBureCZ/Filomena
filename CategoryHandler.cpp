@@ -17,7 +17,7 @@ CategoryHandler::CategoryHandler()
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName, event.m_iconName); }); 
-	bindEvent<CategoryButtonClickEvent>([this](const CategoryButtonClickEvent& event) { onCategoryButtonClick(event.buttonId); });
+	bindEvent<CategoryButtonClickEvent>([this](const CategoryButtonClickEvent& event) { onCategoryButtonLmbClick(event.buttonId); });
 	bindEvent<UpdateCategoriesEvent>([this](const UpdateCategoriesEvent&) { updateAllCategoryButtons(); });
 }
 
@@ -55,6 +55,7 @@ void CategoryHandler::createCategoryButton(const std::string& name)
 	auto buttonClickLambda = [this, name, buttonId = buttonPart->getId()]()
 		{ sendEvent(CategoryButtonClickEvent(buttonId)); };
 	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
+	buttonPart->setOnRMBClick([this, buttonId = buttonPart->getId()]() { onCategoryButtonRmbClick(buttonId); });
 
 	buttonPart->setAlignment(GuiAlign::MiddleCenter);
 	m_categoryGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
@@ -181,9 +182,7 @@ void CategoryHandler::updateAllCategoryButtons()
 		sendEvent(UpdateItemsEvent());
 	lastCategory = activeCategory;
 
-	if (!activeSection)
-		return;
-	else if (activeSection->getElements().size() != 0)
+	if (activeSection && activeSection->getElements().size() != 0)
 	{
 		const BudgetElements& categories = activeSection->getElements();
 
@@ -196,6 +195,9 @@ void CategoryHandler::updateAllCategoryButtons()
 				m_categoryGuiElements.pop_back();
 			}
 		}
+
+		if (m_firstVisibleCategoryIndex + m_categoryGuiElements.size() > categories.size())
+			m_firstVisibleCategoryIndex = categories.size() - m_categoryGuiElements.size(); //categories were removed
 
 		_ASSERT(m_firstVisibleCategoryIndex < categories.size());
 		if (categories.size() < m_categoryGuiElements.size() || m_firstVisibleCategoryIndex >= categories.size())
@@ -301,7 +303,7 @@ void CategoryHandler::createNewCategory(const std::string& name, const std::stri
 	_ASSERT(listData->getActiveSection());
 	if (auto activeSection = listData->getActiveSection())
 	{
-		auto category = std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Category, iconName);
+		auto category = std::make_shared<BudgetElement>(name, BudgetElement::ElementType::Category, iconName);
 		activeSection->editElements().push_back(std::move(category));
 	}
 }
@@ -343,7 +345,7 @@ void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategory
 	}
 }
 
-void CategoryHandler::onCategoryButtonClick(uintptr_t buttonId)
+void CategoryHandler::onCategoryButtonLmbClick(uintptr_t buttonId)
 {
 	size_t actualButtonIndex = 0;
 	for (auto& categoryElement : m_categoryGuiElements)
@@ -373,6 +375,21 @@ void CategoryHandler::onCategoryButtonClick(uintptr_t buttonId)
 		_ASSERT(false); //wrong behavior
 		++actualButtonIndex;
 	}
+}
+
+void CategoryHandler::onCategoryButtonRmbClick(uintptr_t buttonId)
+{
+	auto buttonIndex_opt = findButtonIndex(m_categoryGuiElements, buttonId);
+	auto activeSection = Filomena::getSafeListData()->getActiveSection();
+	_ASSERT(buttonIndex_opt && activeSection);
+	if (!buttonIndex_opt || !activeSection)
+		return;
+
+	const BudgetElements& categories = activeSection->getElements();
+	const size_t categoryIndex = m_firstVisibleCategoryIndex + buttonIndex_opt.value();
+	_ASSERT(categoryIndex < categories.size());
+	if (categoryIndex < categories.size())
+		sendEvent(OpenEditWindowEvent(categories[categoryIndex]));
 }
 
 void CategoryHandler::onUpArrowClick()

@@ -3,6 +3,9 @@
 #include "GlobalEvents.h"
 
 #include <string>
+#include <memory>
+
+class BudgetElement;
 
 enum CustomEventType
 {
@@ -14,6 +17,10 @@ enum CustomEventType
     UpdateItems,
     CategoryClick,
     ItemClick,
+    ItemRmbClick,
+    OpenEditWindow,
+    EditElement,
+    DeleteElement,
 };
 
 struct SectionButtonClickEvent
@@ -43,6 +50,49 @@ struct ItemButtonClickEvent
     }
     MGE_EVENT_TYPE = ItemClick;
     uintptr_t buttonId = 0;
+};
+
+struct ItemButtonRmbClickEvent
+{
+    ItemButtonRmbClickEvent(uintptr_t id)
+        : buttonId(id)
+    {
+    }
+    MGE_EVENT_TYPE = ItemRmbClick;
+    uintptr_t buttonId = 0;
+};
+
+struct OpenEditWindowEvent
+{
+    OpenEditWindowEvent(std::weak_ptr<BudgetElement> element)
+        : m_element(std::move(element))
+    {
+    }
+    MGE_EVENT_TYPE = OpenEditWindow;
+    std::weak_ptr<BudgetElement> m_element; //section, category or item
+};
+
+struct EditElementEvent
+{
+    EditElementEvent(std::weak_ptr<BudgetElement> element, const std::string& value_utf8, const std::string& iconName, const std::string& description_utf8)
+        : m_element(std::move(element)), m_value(value_utf8), m_iconName(iconName), m_description(description_utf8)
+    {
+    }
+    MGE_EVENT_TYPE = EditElement;
+    std::weak_ptr<BudgetElement> m_element;
+    std::string m_value; //utf8
+    std::string m_iconName;
+    std::string m_description; //utf8, empty for sections and categories
+};
+
+struct DeleteElementEvent
+{
+    DeleteElementEvent(std::weak_ptr<BudgetElement> element)
+        : m_element(std::move(element))
+    {
+    }
+    MGE_EVENT_TYPE = DeleteElement;
+    std::weak_ptr<BudgetElement> m_element;
 };
 
 struct AcceptSectionNameEvent

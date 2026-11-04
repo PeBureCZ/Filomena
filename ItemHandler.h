@@ -39,6 +39,7 @@ private:
 	void displayArrowButtons(bool visible);
 	void createAddItemWindow();
 	void onAcceptCreateItemEvent(const AcceptItemNameEvent& event);
+	void onItemButtonRmbClick(uintptr_t buttonId);
 	void setItemValues(const std::shared_ptr<BudgetElement>& category);
 	std::shared_ptr<ItemRow> createNewRow(const std::string& newItemName = "");
 

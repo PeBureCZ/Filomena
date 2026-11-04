@@ -56,6 +56,12 @@
     <ClCompile Include="DataManager.cpp">
       <Filter>Gui</Filter>
     </ClCompile>
+    <ClCompile Include="EditWindow.cpp">
+      <Filter>Gui</Filter>
+    </ClCompile>
+    <ClCompile Include="SharedForHandlers.cpp">
+      <Filter>Handlers</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">
@@ -95,6 +101,9 @@
       <Filter>Main</Filter>
     </ClInclude>
     <ClInclude Include="DataManager.h">
+      <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="EditWindow.h">
       <Filter>Gui</Filter>
     </ClInclude>
   </ItemGroup>

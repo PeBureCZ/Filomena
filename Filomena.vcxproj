@@ -140,6 +140,7 @@
     <ClCompile Include="AddWindow.cpp" />
     <ClCompile Include="CategoryHandler.cpp" />
     <ClCompile Include="DataManager.cpp" />
+    <ClCompile Include="EditWindow.cpp" />
     <ClCompile Include="Definitions.h" />
     <ClCompile Include="FilomenaApp.cpp" />
     <ClCompile Include="ItemHandler.cpp" />
@@ -150,11 +151,13 @@
     <ClCompile Include="MainScreen.cpp" />
     <ClCompile Include="BudgetElement.cpp" />
     <ClCompile Include="SectionHandler.cpp" />
+    <ClCompile Include="SharedForHandlers.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AddWindow.h" />
     <ClInclude Include="CategoryHandler.h" />
     <ClInclude Include="DataManager.h" />
+    <ClInclude Include="EditWindow.h" />
     <ClInclude Include="Events.h" />
     <ClInclude Include="FilomenaApp.h" />
     <ClInclude Include="ItemHandler.h" />

@@ -154,7 +154,7 @@ void DataManager::loadCategory(const mjs::JsonValue& categoryData, BudgetElement
 	if (!name_opt)
 		return;
 
-	auto category = std::make_shared<BudgetElement>(name_opt.value(), BudgetElement::ElemendType::Category, readIconName(categoryData));
+	auto category = std::make_shared<BudgetElement>(name_opt.value(), BudgetElement::ElementType::Category, readIconName(categoryData));
 	for (const auto& [key, value] : categoryData.asObject())
 	{
 		if (key == ITEMS)
@@ -198,7 +198,7 @@ void DataManager::loadItem(const mjs::JsonValue& itemData, BudgetElement& catego
 	if (!value_opt)
 		return;
 
-	auto item = std::make_shared<BudgetElement>(value_opt.value(), BudgetElement::ElemendType::Item, readIconName(itemData));
+	auto item = std::make_shared<BudgetElement>(value_opt.value(), BudgetElement::ElementType::Item, readIconName(itemData));
 	auto description_opt = readString(itemData, DESCRIPTION);
 	if (description_opt)
 		item->setDescription(description_opt.value());

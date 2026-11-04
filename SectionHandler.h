@@ -49,6 +49,7 @@ private:
 	void onRightArrowClick();
 	void onLeftArrowClick();
 	void onSectionButtonClick(uintptr_t buttonId);
+	void onSectionButtonRmbClick(uintptr_t buttonId);
 	void onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName);
 	void resetActiveButton();
 

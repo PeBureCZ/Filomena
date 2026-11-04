@@ -221,6 +221,7 @@ void SectionHandler::createSectionButton(const std::string& name)
 		{ sendEvent(SectionButtonClickEvent(buttonId)); };
 
 	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
+	buttonPart->setOnRMBClick([this, buttonId = buttonPart->getId()]() { onSectionButtonRmbClick(buttonId); });
 	buttonPart->setAlignment(GuiAlign::MiddleCenter);
 
 	m_sectionGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
@@ -245,6 +246,24 @@ void SectionHandler::updateAllSectionButtons()
 {
 	auto listDataPtr = Filomena::getSafeListData();
 	BudgetElements& sections = listDataPtr->editElements();
+	if (m_sectionGuiElements.size() > sections.size())
+	{ //sections were removed -> all remaining sections fit without arrows
+		while (m_sectionGuiElements.size() > sections.size())
+		{
+			if (auto sectionElement = m_sectionGuiElements.back().buttonParentBorder.lock())
+				mge::destroyActor(std::move(sectionElement));
+			m_sectionGuiElements.pop_back();
+		}
+		if (m_rightArrowBackground)
+			mge::destroyActor(std::move(m_rightArrowBackground));
+		if (m_leftArrowBackground)
+			mge::destroyActor(std::move(m_leftArrowBackground));
+		m_firstVisibleSectionIndex = 0;
+
+		if (sections.size() == 0)
+			makeLayout();
+	}
+
 	if (sections.size() == 0)
 		return;
 
@@ -402,6 +421,20 @@ void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
 		_ASSERT(false); //wrong behavior
 		++actualButtonIndex;
 	}
+}
+
+void SectionHandler::onSectionButtonRmbClick(uintptr_t buttonId)
+{
+	auto buttonIndex_opt = findButtonIndex(m_sectionGuiElements, buttonId);
+	_ASSERT(buttonIndex_opt);
+	if (!buttonIndex_opt)
+		return;
+
+	const BudgetElements& sections = Filomena::getSafeListData()->getElements();
+	const size_t sectionIndex = m_firstVisibleSectionIndex + buttonIndex_opt.value();
+	_ASSERT(sectionIndex < sections.size());
+	if (sectionIndex < sections.size())
+		sendEvent(OpenEditWindowEvent(sections[sectionIndex]));
 }
 
 void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName)

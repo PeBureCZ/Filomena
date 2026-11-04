@@ -4,6 +4,7 @@
 #include <vector>
 #include <utility>
 #include <string>
+#include <optional>
 
 #include "BudgetElement.h"
 #include "SharedForHandlers.h"
@@ -27,6 +28,8 @@ public:
 	void setItemName(size_t indexInRow, const std::string& name);
 
 	size_t getItemCount() const noexcept;
+	/**index of the item button in this row, nullopt when the button is not here*/
+	[[nodiscard]] std::optional<size_t> getItemIndex(uintptr_t buttonId) const;
 
 private:
 

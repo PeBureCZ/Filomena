@@ -25,6 +25,7 @@ ItemHandler::ItemHandler()
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
 	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent& event) { onAcceptCreateItemEvent(event); });
 	bindEvent<UpdateItemsEvent>([this](const UpdateItemsEvent&) { updateAllRows(); });
+	bindEvent<ItemButtonRmbClickEvent>([this](const ItemButtonRmbClickEvent& event) { onItemButtonRmbClick(event.buttonId); });
 }
 
 void ItemHandler::onResize()
@@ -102,7 +103,7 @@ void ItemHandler::createNewItem(const std::string& value, const std::string& ico
 	if (!m_itemSizer || m_parentSizer.expired() || !category)
 		return;
 
-	auto item = std::make_shared<BudgetElement>(value, BudgetElement::ElemendType::Item, iconName);
+	auto item = std::make_shared<BudgetElement>(value, BudgetElement::ElementType::Item, iconName);
 	item->setDescription(description);
 	category->editElements().push_back(std::move(item));
 
@@ -234,6 +235,34 @@ void ItemHandler::onAcceptCreateItemEvent(const AcceptItemNameEvent& event)
 {
 	_ASSERT(!event.m_itemName.empty());
 	createNewItem(event.m_itemName, event.m_iconName, event.m_description);
+}
+
+void ItemHandler::onItemButtonRmbClick(uintptr_t buttonId)
+{
+	auto category = Filomena::getSafeListData()->getActiveCategory();
+	_ASSERT(category);
+	if (!category)
+		return;
+
+	const size_t itemsInRow = getMaxItemsInRow();
+	for (size_t rowIndex = 0; rowIndex < m_itemRows.size(); ++rowIndex)
+	{
+		const auto& row = m_itemRows[rowIndex];
+		_ASSERT(row);
+		if (!row)
+			continue;
+
+		if (auto indexInRow_opt = row->getItemIndex(buttonId))
+		{
+			const size_t itemIndex = rowIndex * itemsInRow + indexInRow_opt.value(); //same order as setItemValues()
+			const auto& items = category->getElements();
+			_ASSERT(itemIndex < items.size());
+			if (itemIndex < items.size())
+				sendEvent(OpenEditWindowEvent(items[itemIndex]));
+			return;
+		}
+	}
+	_ASSERT(false); //clicked button is not in any row
 }
 
 void ItemHandler::setItemValues(const std::shared_ptr<BudgetElement>& category)

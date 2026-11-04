@@ -68,8 +68,43 @@ PtrBudgetElement ListData::getActiveCategory()
 
 void ListData::addSection(const std::string& name, const std::string& iconName)
 {
-    auto section = std::make_shared<BudgetElement>(name, BudgetElement::ElemendType::Section, iconName);
+    auto section = std::make_shared<BudgetElement>(name, BudgetElement::ElementType::Section, iconName);
     m_sections.push_back(std::move(section));
+}
+
+bool ListData::removeElement(const PtrBudgetElement& element, bool allowRecursive)
+{
+    _ASSERT(element);
+    if (!element)
+        return false;
+
+    for (size_t sectionIndex = 0; sectionIndex < m_sections.size(); ++sectionIndex)
+    {
+        if (m_sections[sectionIndex] == element)
+            return removeElement(sectionIndex);
+
+        if (allowRecursive && m_sections[sectionIndex] && m_sections[sectionIndex]->removeElement(element))
+            return true;
+    }
+    return false;
+}
+
+bool ListData::removeElement(size_t index)
+{
+    _ASSERT(index < m_sections.size());
+    if (index < m_sections.size())
+    {
+        m_sections.erase(m_sections.begin() + index);
+        if (activeSectionIndex.has_value())
+        {
+            if (activeSectionIndex.value() == index)
+                activeSectionIndex = std::nullopt;
+            else if (activeSectionIndex.value() > index)
+                --activeSectionIndex.value();
+        }
+        return true;
+    }
+	return false;
 }
 
 void ListData::setActiveSection(size_t sectionIndex)

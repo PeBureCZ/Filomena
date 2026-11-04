@@ -43,21 +43,11 @@ void AddWindow::initialize() noexcept
 	auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), getHeaderText(), 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
 	m_windowBackground->addWidget(headerTextFrame);
 
-	auto closeButton = mge::createButton(FPoint(-5.f, 5.f), ISize(20, 20), GraphicItemLayer::WINDOW_LAYER);
-	closeButton->setAlignment(GuiAlign::TopRight);
-	closeButton->setButtonTextColors(MgeColor(255, 50, 50), DEF_BLUE_COLOR);
-	closeButton->setButtonText("X", 10, GuiAlign::MiddleCenter);
-	m_windowBackground->addWidget(closeButton);
+	auto closeButton = createImageButton("close", FPoint(-5.f, 5.f), GuiAlign::TopRight, REMOVE_MOUSE_OVER_COLOR);
 	setCloseButton(closeButton);
 
-	MgeImage acceptImg = MgeImage::loadImageFromDefaultFolder("accept", GraphicItemLayer::WINDOW_LAYER);
-	auto textureId = acceptImg.getTextureID();
-	auto acceptButton = mge::createButton(FPoint(-5.f, -5.f), std::move(acceptImg), textureId, textureId, GraphicItemLayer::WINDOW_LAYER);
+	auto acceptButton = createImageButton("accept", FPoint(-5.f, -5.f), GuiAlign::BottomRight, ACCEPT_MOUSE_OVER_COLOR);
 	acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
-	acceptButton->setMouseOverButtonColor(MgeColor(200, 255, 200));
-	acceptButton->setDefaultButtonColor(MgeColor(255, 255, 255));
-	acceptButton->setAlignment(GuiAlign::BottomRight);
-	m_windowBackground->addWidget(acceptButton);
 
 	const float labelY = static_cast<float>(HEADER_HEIGHT_PXLS + MARGIN_PXLS);
 	const float fieldY = labelY + LABEL_HEIGHT_PXLS;
@@ -72,13 +62,13 @@ void AddWindow::initialize() noexcept
 	{
 		createLabel(FPoint(static_cast<float>(fieldsX), labelY), L"Popis");
 		m_descriptionFrame = createInputField(FPoint(static_cast<float>(fieldsX), fieldY),
-			ISize(nameX - MARGIN_PXLS - fieldsX, ICON_SIZE_PXLS), DESCRIPTION_TEXT_SIZE_PXLS, GuiAlign::MiddleLeft);
+			ISize(nameX - MARGIN_PXLS - fieldsX, ICON_SIZE_PXLS), DESCRIPTION_TEXT_SIZE_PXLS, GuiAlign::MiddleLeft, m_initialDescription);
 		m_descriptionFrame->setPadding(5);
 	}
 
 	createLabel(FPoint(static_cast<float>(nameX), labelY), getNameLabelText());
 	m_textFrame = createInputField(FPoint(static_cast<float>(nameX), fieldY), ISize(nameWidth, ICON_SIZE_PXLS),
-		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter);
+		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter, m_initialText);
 
 	m_textFrame->requestFocus(); //user can type immediately (no extra click needed)
 
@@ -114,14 +104,41 @@ void AddWindow::createIconButton(const FPoint& position)
 	m_windowBackground->addWidget(m_iconButton);
 }
 
-std::shared_ptr<MgeTextFrame> AddWindow::createInputField(const FPoint& position, const ISize& size, unsigned int textSize_pxls, GuiAlign textAlign)
+std::shared_ptr<MgeTextFrame> AddWindow::createInputField(const FPoint& position, const ISize& size, unsigned int textSize_pxls,
+	GuiAlign textAlign, const std::string& initialText_utf8)
 {
 	auto field = mge::createEditableTextFrame(position, size, L"", textSize_pxls, GraphicItemLayer::WINDOW_LAYER, MgeColor(), INPUT_COLOR);
 	field->setDefaultNewTextSize(textSize_pxls);
 	field->setUnderEditColors(INPUT_COLOR, INPUT_UNDER_EDIT_COLOR);
+	if (!initialText_utf8.empty())
+		field->addTextLine(initialText_utf8, textSize_pxls, MgeColor()); //same color as the typed text
 	field->setTextsAlign(textAlign);
 	m_windowBackground->addWidget(field);
 	return field;
+}
+
+void AddWindow::setInitialValues(const std::string& text_utf8, const std::string& iconName, const std::string& description_utf8)
+{
+	_ASSERT(!m_textFrame); //fields are already created
+	m_initialText = text_utf8;
+	m_iconName = iconName;
+	m_initialDescription = description_utf8;
+}
+
+mge::Button AddWindow::createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment, const MgeColor& mouseOverColor)
+{
+	_ASSERT(m_windowBackground);
+	if (!m_windowBackground)
+		return nullptr;
+
+	MgeImage image = MgeImage::loadImageFromDefaultFolder(imageName, GraphicItemLayer::WINDOW_LAYER);
+	auto textureId = image.getTextureID();
+	auto button = mge::createButton(position, std::move(image), textureId, textureId, GraphicItemLayer::WINDOW_LAYER);
+	button->setMouseOverButtonColor(mouseOverColor);
+	button->setDefaultButtonColor(WHITE_COLOR);
+	button->setAlignment(alignment);
+	m_windowBackground->addWidget(button);
+	return button;
 }
 
 void AddWindow::clearFieldTexts()

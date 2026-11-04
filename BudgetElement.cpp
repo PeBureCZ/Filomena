@@ -1,10 +1,10 @@
 #include "BudgetElement.h"
 #include "ListData.h"
 
-BudgetElement::BudgetElement(std::string name, BudgetElement::ElemendType type, const std::string& iconName)
+BudgetElement::BudgetElement(std::string name, BudgetElement::ElementType type, const std::string& iconName)
 	: m_value(std::move(name)), m_type(type), m_iconName(iconName)
 {
-	_ASSERT(m_type != ElemendType::Unknow);
+	_ASSERT(m_type != ElementType::Unknow);
 }
 
 BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
@@ -13,7 +13,7 @@ BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
 	this->m_iconName = std::move(other.m_iconName);
 	this->m_description = std::move(other.m_description);
 	this->m_type = other.m_type;
-	_ASSERT(m_type != ElemendType::Unknow);
+	_ASSERT(m_type != ElementType::Unknow);
 	return *this;
 }
 
@@ -21,12 +21,12 @@ BudgetElement::BudgetElement(BudgetElement&& other) noexcept
 	: m_value(std::move(other.m_value)), m_iconName(std::move(other.m_iconName))
 	, m_description(std::move(other.m_description)), m_type(other.m_type)
 {
-	_ASSERT(m_type != ElemendType::Unknow);
+	_ASSERT(m_type != ElementType::Unknow);
 }
 
 void BudgetElement::setDescription(const std::string& description)
 {
-	_ASSERT(m_type == ElemendType::Item || description.empty()); //only items have a description
+	_ASSERT(m_type == ElementType::Item || description.empty()); //only items have a description
 	m_description = description;
 }
 
@@ -66,4 +66,39 @@ void BudgetElement::setActiveElement(size_t index)
 		m_activeElement = index;
 	else if (m_activeElement && m_activeElement.value() >= m_elements.size())
 		m_activeElement = std::nullopt; //reset to nullopt
+}
+
+bool BudgetElement::removeElement(const std::shared_ptr<BudgetElement>& element, bool allowRecursive)
+{
+	_ASSERT(element);
+	if (!element)
+		return false;
+
+	for (size_t index = 0; index < m_elements.size(); ++index)
+	{
+		if (m_elements[index] == element)
+			return removeElement(index);
+
+		if (allowRecursive && m_elements[index] && m_elements[index]->removeElement(element, allowRecursive))
+			return true;
+	}
+	return false;
+}
+
+bool BudgetElement::removeElement(size_t index)
+{
+	_ASSERT(index < m_elements.size());
+	if (index < m_elements.size())
+	{
+		m_elements.erase(m_elements.begin() + index);
+		if (m_activeElement.has_value())
+		{
+			if (m_activeElement.value() == index)
+				m_activeElement = std::nullopt;
+			else if (m_activeElement.value() > index)
+				--m_activeElement.value();
+		}
+		return true;
+	}
+	return false;
 }

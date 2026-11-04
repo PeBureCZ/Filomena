@@ -40,7 +40,8 @@ private:
 	void createCategoryWindow();
 	void onAcceptCreateCategoryEvent(const std::string& newCategoryName, const std::string& iconName);
 
-	void onCategoryButtonClick(uintptr_t buttonId);
+	void onCategoryButtonLmbClick(uintptr_t buttonId);
+	void onCategoryButtonRmbClick(uintptr_t buttonId);
 	void onUpArrowClick();
 	void onDownArrowClick();
 	void resetActiveButton();
