@@ -31,6 +31,7 @@ public:
     void initialize() noexcept override;
 
 protected:
+
     //called with non-empty name/value from the input field (by Enter or by the accept button)
     virtual void onAccept(const std::string& text, const std::string& iconName, const std::string& description) = 0;
     [[nodiscard]] virtual std::wstring getHeaderText() const = 0;
@@ -43,6 +44,8 @@ protected:
     void setInitialValues(const std::string& text_utf8, const std::string& iconName, const std::string& description_utf8);
     /**image button (image from the default folder) added to the window background, nullptr before initialize()*/
     [[nodiscard]] mge::Button createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment, const MgeColor& mouseOverColor);
+
+	void setValueNumberValidator();
 
 private:
     std::shared_ptr<MgeTextFrame> m_textFrame;
@@ -87,6 +90,7 @@ class AddItemWindow : public AddWindow
 {
 public:
     AddItemWindow(const ISize& size = ISize(AddWindowConstants::ITEM_WIN_WIDTH_PXLS, AddWindowConstants::WIN_HEIGHT_PXLS));
+    void initialize() noexcept override;
 
 protected:
     void onAccept(const std::string& text, const std::string& iconName, const std::string& description) override;

@@ -4,6 +4,8 @@
 #include "Definitions.h"
 #include "MgeTextFrame.h"
 #include "Events.h"
+#include "MgeNumberValidator.h"
+#include "Settings.h"
 
 constexpr MgeColor INPUT_COLOR = MgeColor(240, 240, 240);
 constexpr MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);
@@ -12,6 +14,23 @@ constexpr unsigned char DEFAULT_ICON_ALPHA = 100;
 
 constexpr int HEADER_HEIGHT_PXLS = 30;
 constexpr int LABEL_HEIGHT_PXLS = 20;
+
+namespace
+{
+	/**finishes a number typed with MgeNumberValidator: removes a trailing separator and a lone minus ("12," -> "12", "-" -> "")*/
+	[[nodiscard]] std::string completeNumber(const std::string& text)
+	{
+		std::string completedText = text;
+
+		if (!completedText.empty() && (completedText.back() == '.' || completedText.back() == ','))
+			completedText.pop_back();
+
+		if (completedText == "-")
+			completedText.clear();
+
+		return completedText;
+	}
+}
 
 AddWindow::AddWindow(const ISize& size)
 	: MgeWindow(FPoint(200, 200), size)
@@ -141,6 +160,20 @@ mge::Button AddWindow::createImageButton(const std::string& imageName, const FPo
 	return button;
 }
 
+void AddWindow::setValueNumberValidator()
+{
+	_ASSERT(m_textFrame);
+	if (m_textFrame)
+	{
+		NumberValidatorSettings validatorSettings;
+		validatorSettings.m_separator = settings::ITEM_VALUE_SEPARATOR;
+		validatorSettings.m_maxIntegerDigits = settings::VALUE_MAX_INTEGER_DIGITS;
+		validatorSettings.m_maxDecimals = settings::VALUE_MAX_DECIMALS;
+		validatorSettings.m_allowNegative = true;
+		m_textFrame->setValidator(mge::createNumberValidator(validatorSettings));
+	}
+}
+
 void AddWindow::clearFieldTexts()
 {
 	if (m_descriptionFrame)
@@ -154,7 +187,10 @@ void AddWindow::clearFieldTexts()
 
 void AddWindow::onAcceptClick()
 {
-	const std::string text = getFieldText(m_textFrame);
+	const std::shared_ptr<MgeNumberValidator> numberValidator = m_textFrame->getValidatorAs<MgeNumberValidator>();
+	const std::string text = (m_textFrame && numberValidator)
+		? completeNumber(getFieldText(m_textFrame))
+		: getFieldText(m_textFrame);
 	if (text.empty())
 	{
 		clearFieldTexts();
@@ -203,6 +239,12 @@ std::wstring AddCategoryWindow::getHeaderText() const
 AddItemWindow::AddItemWindow(const ISize& size)
 	: AddWindow(size)
 {
+}
+
+void AddItemWindow::initialize() noexcept
+{
+	AddWindow::initialize();
+	setValueNumberValidator();
 }
 
 void AddItemWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& description)

@@ -167,6 +167,7 @@
     <ClInclude Include="MainScreen.h" />
     <ClInclude Include="BudgetElement.h" />
     <ClInclude Include="SectionHandler.h" />
+    <ClInclude Include="Settings.h" />
     <ClInclude Include="SharedForHandlers.h" />
   </ItemGroup>
   <Import Project="Filomena.Deploy.targets" />

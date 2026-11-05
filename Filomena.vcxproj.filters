@@ -85,6 +85,9 @@
     <ClInclude Include="Events.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="Settings.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="ItemHandler.h">
       <Filter>Handlers</Filter>
     </ClInclude>

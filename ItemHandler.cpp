@@ -12,6 +12,7 @@
 #include "AddWindow.h"
 #include "BudgetElement.h"
 #include "Events.h"
+#include "Settings.h"
 #include "version.h"
 
 #include "microJson.h"
@@ -333,7 +334,7 @@ void ItemHandler::recalculateItemsValue()
 		_ASSERT(item);
 		if (!item)
 			continue;
-		double value = mgeCore::fromStringToDouble(item->getValue(), mgeCore::DecimalSeparator::DotAndComma);
+		double value = mgeCore::fromStringToDouble(item->getValue(), settings::ITEM_VALUE_SEPARATOR);
 		totalValue += value;
 	}
 	sumText->clear();
