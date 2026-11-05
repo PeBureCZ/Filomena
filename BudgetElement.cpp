@@ -1,4 +1,7 @@
 #include "BudgetElement.h"
+
+#include <utility>
+
 #include "ListData.h"
 
 BudgetElement::BudgetElement(std::string name, BudgetElement::ElementType type, const std::string& iconName)
@@ -9,10 +12,15 @@ BudgetElement::BudgetElement(std::string name, BudgetElement::ElementType type, 
 
 BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
 {
+	if (this == &other)
+		return *this;
+
 	this->m_value = std::move(other.m_value);
 	this->m_iconName = std::move(other.m_iconName);
 	this->m_description = std::move(other.m_description);
 	this->m_type = other.m_type;
+	this->m_activeElement = std::exchange(other.m_activeElement, std::nullopt);
+	this->m_elements = std::move(other.m_elements);
 	_ASSERT(m_type != ElementType::Unknow);
 	return *this;
 }
@@ -20,6 +28,8 @@ BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
 BudgetElement::BudgetElement(BudgetElement&& other) noexcept
 	: m_value(std::move(other.m_value)), m_iconName(std::move(other.m_iconName))
 	, m_description(std::move(other.m_description)), m_type(other.m_type)
+	, m_activeElement(std::exchange(other.m_activeElement, std::nullopt))
+	, m_elements(std::move(other.m_elements))
 {
 	_ASSERT(m_type != ElementType::Unknow);
 }
