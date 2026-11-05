@@ -5,6 +5,11 @@ VisualStudioVersion = 17.14.37314.3 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Filomena", "Filomena.vcxproj", "{07CC50DB-B558-4BC2-B6C1-ABB1D41A4CE2}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Filomena_tests", "Filomena_tests\Filomena_tests.vcxproj", "{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}"
+	ProjectSection(ProjectDependencies) = postProject
+		{07CC50DB-B558-4BC2-B6C1-ABB1D41A4CE2} = {07CC50DB-B558-4BC2-B6C1-ABB1D41A4CE2}
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -21,6 +26,12 @@ Global
 		{07CC50DB-B558-4BC2-B6C1-ABB1D41A4CE2}.Release|x64.Build.0 = Release|x64
 		{07CC50DB-B558-4BC2-B6C1-ABB1D41A4CE2}.Release|x86.ActiveCfg = Release|Win32
 		{07CC50DB-B558-4BC2-B6C1-ABB1D41A4CE2}.Release|x86.Build.0 = Release|Win32
+		{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}.Debug|x64.ActiveCfg = Debug|x64
+		{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}.Debug|x64.Build.0 = Debug|x64
+		{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}.Debug|x86.ActiveCfg = Debug|x64
+		{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}.Release|x64.ActiveCfg = Release|x64
+		{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}.Release|x64.Build.0 = Release|x64
+		{1CE3D308-6DF7-40A2-A0F7-5C9B8D2FE954}.Release|x86.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

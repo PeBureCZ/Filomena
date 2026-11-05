@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Tests">
+      <UniqueIdentifier>{6a1f3c52-8e0d-4b7a-9c41-2f5d7e9b0a13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tested sources">
+      <UniqueIdentifier>{b2d84e17-3c6a-4f90-a5e8-7d1c9f2b4e60}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TestMain.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="BudgetElementTests.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="ListDataTests.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="DataManagerTests.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\BudgetElement.cpp">
+      <Filter>Tested sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ListData.cpp">
+      <Filter>Tested sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\DataManager.cpp">
+      <Filter>Tested sources</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\BudgetElement.h">
+      <Filter>Tested sources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ListData.h">
+      <Filter>Tested sources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\DataManager.h">
+      <Filter>Tested sources</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
+  </ItemGroup>
+</Project>
