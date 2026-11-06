@@ -48,7 +48,7 @@ std::wstring EditWindow::getHeaderText() const
 	{
 	case BudgetElement::ElementType::Section: return L"Upravit sekci";
 	case BudgetElement::ElementType::Category: return L"Upravit kategorii";
-	case BudgetElement::ElementType::Item: return L"Upravit polo\u017eku";
+	case BudgetElement::ElementType::Item: return L"Upravit položku";
 	default:
 		_ASSERT(false);
 		return L"Upravit";

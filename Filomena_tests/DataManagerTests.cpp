@@ -142,9 +142,9 @@ TEST_F(DataManagerTest, SaveAndLoadKeepsOrder)
 
 TEST_F(DataManagerTest, SaveAndLoadKeepsUtf8Text)
 {
-	//Czech text as UTF-8 escapes (source files stay ASCII)
-	const std::string sectionName = "Potraviny \xC4\x9B\xC5\xA1\xC4\x8D\xC5\x99\xC5\xBE\xC3\xBD\xC3\xA1\xC3\xAD\xC3\xA9";
-	const std::string description = "ko" "\xC5\x99" "en" "\xC3\xAD";
+	//Czech text with diacritics (sources are UTF-8, compiled with /utf-8)
+	const std::string sectionName = "Potraviny ěščřžýáíé";
+	const std::string description = "kořen";
 	auto listData = Filomena::getSafeListData();
 	ASSERT_NE(listData, nullptr);
 

@@ -83,7 +83,7 @@ void SectionHandler::onAddSection(const std::string& name)
 
 void SectionHandler::onSave()
 {
-	[[maybe_unused]] const bool saved = DataManager::saveData(DataManager::getSaveFilePath()); //todo: tell the user when saving failed
+	sendEvent(DataSavedEvent{ DataManager::saveData(DataManager::getSaveFilePath()) });
 }
 
 std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()

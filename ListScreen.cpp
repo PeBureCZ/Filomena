@@ -12,12 +12,19 @@
 #include "EditWindow.h"
 #include "BudgetElement.h"
 #include "Events.h"
+#include "MgeMessageWindow.h"
 
 ListScreen::ListScreen()
 {
 	bindEvent<OpenEditWindowEvent>([this](const OpenEditWindowEvent& event) { onOpenEditWindow(event); });
 	bindEvent<EditElementEvent>([this](const EditElementEvent& event) { onEditElement(event); });
 	bindEvent<DeleteElementEvent>([this](const DeleteElementEvent& event) { onDeleteElement(event); });
+	bindEvent<DataSavedEvent>([this](const DataSavedEvent& event) { onDataSaved(event); });
+
+	//new elements are added by the handlers, here they only mark the list as changed
+	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent&) { m_hasUnsavedChanges = true; });
+	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent&) { m_hasUnsavedChanges = true; });
+	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent&) { m_hasUnsavedChanges = true; });
 }
 
 void ListScreen::initialize() noexcept
@@ -71,6 +78,7 @@ void ListScreen::onEditElement(const EditElementEvent& event)
 	element->setValue(event.m_value);
 	element->setIconName(event.m_iconName);
 	element->setDescription(event.m_description);
+	m_hasUnsavedChanges = true;
 	updateAllHandlers();
 }
 
@@ -109,7 +117,39 @@ void ListScreen::onDeleteElement(const DeleteElementEvent& event)
 		_ASSERT(false); //element is not in the list
 		return;
 	}
+	m_hasUnsavedChanges = true;
 	updateAllHandlers();
+}
+
+void ListScreen::onDataSaved(const DataSavedEvent& event)
+{
+	if (event.m_isSaved)
+	{
+		m_hasUnsavedChanges = false;
+		return;
+	}
+
+	auto messageWindow = mge::createMessageWindow(L"Uložení selhalo",
+		MgeMessageLabel{ L"Data se nepodařilo uložit." },
+		MgeMessageButton{ L"Rozumím", nullptr });
+	showMessageWindow(std::move(messageWindow));
+}
+
+bool ListScreen::hasUnsavedChanges() const noexcept
+{
+	return m_hasUnsavedChanges;
+}
+
+void ListScreen::openCloseConfirmation(std::function<void()> onConfirmClose)
+{
+	auto messageWindow = mge::createMessageWindow
+		(L"Neuložené změny",
+			MgeMessageLabel{ L"V seznamu jsou neuložené změny." },
+			MgeMessageLabel{ L"Opravdu chcete aplikaci zavřít bez uložení?" },
+			MgeMessageButton{ L"Ano", std::move(onConfirmClose) },
+			MgeMessageButton{ L"Ne", nullptr }
+		);
+	showMessageWindow(std::move(messageWindow));
 }
 
 void ListScreen::updateAllHandlers()
@@ -117,5 +157,14 @@ void ListScreen::updateAllHandlers()
 	m_sections.updateAllSectionButtons();
 	m_categories.updateAllCategoryButtons();
 	m_items.updateAllRows();
+}
+
+void ListScreen::showMessageWindow(std::shared_ptr<MgeMessageWindow>&& messageWindow)
+{
+	if (auto previousWindow = m_messageWindow.lock())
+		previousWindow->closeWindow();
+
+	m_messageWindow = messageWindow;
+	addWidget(std::move(messageWindow));
 }
 

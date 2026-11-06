@@ -160,7 +160,7 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 		topItemMenuSizer->setMinSize(ISize(1, 80));
 		m_itemsAndSumSizer->addWidget(topItemMenuSizer);
 
-		auto budgetText = mge::createTextFrame(FPoint(), ISize(1, 1), L"Položky:", 35);
+		auto budgetText = mge::createTextFrame(FPoint(), ISize(1, 1), L"PoloÅ¾ky:", 35);
 		budgetText->setMinSize(ISize(20, 10));
 		budgetText->setPadding(10, 10);
 		budgetText->setColor(WHITE_COLOR);

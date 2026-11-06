@@ -21,6 +21,7 @@ enum CustomEventType
     OpenEditWindow,
     EditElement,
     DeleteElement,
+    DataSaved,
 };
 
 struct SectionButtonClickEvent
@@ -93,6 +94,17 @@ struct DeleteElementEvent
     }
     MGE_EVENT_TYPE = DeleteElement;
     std::weak_ptr<BudgetElement> m_element;
+};
+
+//result of the save button
+struct DataSavedEvent
+{
+    explicit DataSavedEvent(bool isSaved)
+        : m_isSaved(isSaved)
+    {
+    }
+    MGE_EVENT_TYPE = DataSaved;
+    bool m_isSaved = false;
 };
 
 struct AcceptSectionNameEvent

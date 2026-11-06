@@ -4,8 +4,6 @@
 #include "BaseApp.h"
 #include "MlEvent.h"
 
-class MgeScreen;
-
 class FilomenaApp : public BaseApp
 {
 public:
@@ -24,11 +22,12 @@ protected:
     void onAppTick(double deltaTime) override;
 #endif //_DEBUG
 
+    /**window close button (X, Alt+F4): asks first when the list has unsaved changes*/
+    void processCloseRequestEvent(const AppCloseRequest& closeRequestEvent) override;
+
 private:
 
     void CreateListScreen();
     void CreateMainScreen();
-
-    std::shared_ptr<MgeScreen> actualScreen;
 };
 

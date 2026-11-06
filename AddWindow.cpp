@@ -96,7 +96,7 @@ void AddWindow::initialize() noexcept
 
 std::wstring AddWindow::getNameLabelText() const
 {
-	return L"N\u00e1zev"; //only czech localization is supported for now
+	return L"Název";
 }
 
 void AddWindow::createLabel(const FPoint& position, const std::wstring& text)
@@ -223,7 +223,7 @@ void AddSectionWindow::onAccept(const std::string& text, const std::string& icon
 
 std::wstring AddSectionWindow::getHeaderText() const
 {
-	return L"P\u0159idat sekci";
+	return L"Přidat sekci";
 }
 
 void AddCategoryWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& /*description - not yet*/)
@@ -233,7 +233,7 @@ void AddCategoryWindow::onAccept(const std::string& text, const std::string& ico
 
 std::wstring AddCategoryWindow::getHeaderText() const
 {
-	return L"P\u0159idat kategorii";
+	return L"Přidat kategorii";
 }
 
 AddItemWindow::AddItemWindow(const ISize& size)
@@ -255,7 +255,7 @@ void AddItemWindow::onAccept(const std::string& text, const std::string& iconNam
 
 std::wstring AddItemWindow::getHeaderText() const
 {
-	return L"P\u0159idat polo\u017eku";
+	return L"Přidat položku";
 }
 
 std::wstring AddItemWindow::getNameLabelText() const

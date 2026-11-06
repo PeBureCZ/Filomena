@@ -26,16 +26,25 @@ void FilomenaApp::onAppTick(double deltaTime)
 }
 #endif //_DEBUG
 
+void FilomenaApp::processCloseRequestEvent(const AppCloseRequest& /*closeRequestEvent*/)
+{
+    auto listScreen = std::dynamic_pointer_cast<ListScreen>(getActualScreen());
+    if (!listScreen || !listScreen->hasUnsavedChanges())
+    {
+        terminateApplication();
+        return;
+    }
+    listScreen->openCloseConfirmation([this]() { terminateApplication(); });
+}
+
 void FilomenaApp::CreateListScreen()
 {
     auto listScreen = std::make_shared<ListScreen>();
-    actualScreen = listScreen;
     setActualScreen(listScreen);
 }
 
 void FilomenaApp::CreateMainScreen()
 {
     auto mainScreen = std::make_shared<MainScreen>();
-    actualScreen = mainScreen;
     setActualScreen(mainScreen);
 }
