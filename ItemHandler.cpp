@@ -154,8 +154,6 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	contentPanelSizer->addWidget(m_itemsAndSumSizer);
 
 	{ // ITEMS TOP MENU
-		std::string exePath = mgeCore::getExecutablePath();
-
 		auto topItemMenuSizer = mge::createSizer(SizerType::HORIZONTAL);
 		topItemMenuSizer->setMaxSize(ISize(MAX_SIZE, 80));
 		topItemMenuSizer->setMinSize(ISize(1, 80));

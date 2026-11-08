@@ -11,14 +11,12 @@
 FilomenaApp::FilomenaApp()
 	: BaseApp(false /*fullscreen*/, L"Filoména")
 {
-    namespace fs = std::filesystem;
-    fs::path imagePath = fs::path(mgeCore::getExecutablePath()) / "images";
-    MgeImage::setDefaultImageFolder(imagePath.string());
+	MgeImage::setDefaultImageFolder(mgeCore::getExecutableLocation() / L"images");
 
-    bindEvent<OpenListScreenEvent>([this](const OpenListScreenEvent&) { CreateListScreen(); });
-    bindEvent<OpenMainScreenEvent>([this](const OpenMainScreenEvent&) { CreateMainScreen(); });
+	bindEvent<OpenListScreenEvent>([this](const OpenListScreenEvent&) { CreateListScreen(); });
+	bindEvent<OpenMainScreenEvent>([this](const OpenMainScreenEvent&) { CreateMainScreen(); });
 
-    CreateMainScreen();
+	CreateMainScreen();
 }
 
 #ifdef _DEBUG

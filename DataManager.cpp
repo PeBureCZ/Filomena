@@ -21,7 +21,7 @@ constexpr std::wstring_view UNFINISHED_SAVE_EXTENSION = L".tmp";
 
 std::filesystem::path DataManager::getSaveFilePath()
 {
-	return std::filesystem::path(mgeCore::getWExecutablePath()) / SAVE_FOLDER / TEMP_SAVE_FILE_NAME;
+	return mgeCore::getExecutableLocation() / SAVE_FOLDER / TEMP_SAVE_FILE_NAME;
 }
 
 std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& path)
