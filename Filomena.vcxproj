@@ -165,6 +165,7 @@
     <ClInclude Include="EditWindow.h" />
     <ClInclude Include="Events.h" />
     <ClInclude Include="FilomenaApp.h" />
+    <ClInclude Include="FilomenaVersion.h" />
     <ClInclude Include="ItemHandler.h" />
     <ClInclude Include="ItemRow.h" />
     <ClInclude Include="ListData.h" />

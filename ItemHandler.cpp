@@ -14,6 +14,7 @@
 #include "Events.h"
 #include "Settings.h"
 #include "version.h"
+#include "FilomenaVersion.h"
 
 #include "microJson.h"
 
@@ -205,7 +206,8 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	sumText->setMinSize(ISize(1, 80));
 	sumText->setMaxSize(ISize(MAX_SIZE, 80));
 
-	std::string versionText = "Mge v" + mgeVersion::getVersion() + " | " + "Mjs v" + mjs::getVersion();
+	// current versions are displayed in the bottom-right corner of ListScreen
+	std::string versionText = "Filoména v." + filomenaVersion::getVersion() + " | " + "Mge v" + mgeVersion::getVersion() + " | " + "Mjs v" + mjs::getVersion();
 	auto mgeVersionText = mge::createTextFrame(FPoint(-5, -5), ISize(1, 1), versionText, 12);
 	mgeVersionText->setAlignment(GuiAlign::BottomRight);
 	mgeVersionText->setTextsAlign(GuiAlign::BottomRight);

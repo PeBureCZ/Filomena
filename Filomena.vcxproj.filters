@@ -88,6 +88,9 @@
     <ClInclude Include="Events.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="FilomenaVersion.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="Settings.h">
       <Filter>Common</Filter>
     </ClInclude>

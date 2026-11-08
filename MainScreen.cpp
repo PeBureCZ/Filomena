@@ -6,6 +6,7 @@
 #include "StyledButton.h"
 #include "Events.h"
 #include "version.h"
+#include "FilomenaVersion.h"
 #include "microJson.h"
 
 //layout of design/prototype/mainScreen.png fitted to 1024 x 536 (images: design/prototype/buttons/src)
@@ -57,7 +58,7 @@ void MainScreen::addMenuButton(const std::string& imageName, size_t index, VoidC
 
 void MainScreen::addVersionText()
 {
-	const std::string versionText = "MGE v" + mgeVersion::getVersion() + "  |  mjs v" + mjs::getVersion();
+	const std::string versionText = "Filoména v." + filomenaVersion::getVersion() + "  |  MGE v" + mgeVersion::getVersion() + "  |  mjs v" + mjs::getVersion();
 	addWidget(mge::createTextFrame(VERSION_TEXT_POS, ISize(600, 30), versionText, VERSION_TEXT_SIZE_PXLS,
 		GraphicItemLayer::GUI_LAYER, VERSION_TEXT_COLOR));
 }
