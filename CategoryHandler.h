@@ -52,7 +52,6 @@ private:
 
 	std::weak_ptr<AddCategoryWindow> m_categoryAddWindow;
 
-	std::weak_ptr<MgeButton> m_activeCategoryButton;
 	std::weak_ptr<MgeSizer> m_parentSizer;
 	std::shared_ptr<MgeSizer> m_categorySizer;
 	std::shared_ptr<MgeSizer> m_leftBar;

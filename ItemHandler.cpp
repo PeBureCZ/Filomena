@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string_view>
 
-#include "MgeButton.h"
+#include "StyledButton.h"
 #include "BasicShapes.h"
 #include "MgeSizer.h"
 #include "MgeTextFrame.h"
@@ -174,19 +174,13 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 		addButtonItemInvisBorder->setBorder(BorderSide::Top, BORDER_WIDTH_PXLS, BORDER_GRAY_COLOR);
 		topItemMenuSizer->addWidget(addButtonItemInvisBorder);
 
-		MgeImage addItemButImage = MgeImage::loadImageFromDefaultFolder("plus_button_s", GraphicItemLayer::GUI_LAYER);
-		auto budgetAddItemButton = mge::createButton(FPoint(), std::move(addItemButImage));
+		auto budgetAddItemButton = filomena::createStyledButton("plus_button_s");
 		budgetAddItemButton->setAlignment(GuiAlign::MiddleLeft);
-		budgetAddItemButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-		budgetAddItemButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
 		budgetAddItemButton->setOnLMBClick([this]() { createAddItemWindow(); });
 		addButtonItemInvisBorder->addWidget(budgetAddItemButton);
 
-		MgeImage refItemButImage = MgeImage::loadImageFromDefaultFolder("ref_button_s", GraphicItemLayer::GUI_LAYER);
-		auto refItemButton = mge::createButton(FPoint(), std::move(refItemButImage));
+		auto refItemButton = filomena::createStyledButton("ref_button_s");
 		refItemButton->setAlignment(GuiAlign::MiddleRight);
-		refItemButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-		refItemButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
 		addButtonItemInvisBorder->addWidget(refItemButton);
 
 		auto emptyBorder = mge::createFrame(FPoint(), ISize(1, 1));
@@ -380,7 +374,8 @@ ISize ItemHandler::getMaxItemSize() const
 	int freeWidth = (std::max)(0, size.width - (ITEM_MIN_SIZE.width * maxItemsInRow));
 	int freeHeight = (std::max)(0, size.height - (ITEM_MIN_SIZE.height * maxRowCount));
 
-	return ISize(ITEM_MIN_SIZE.width + freeWidth / maxItemsInRow, ITEM_MIN_SIZE.height + freeHeight / maxRowCount);
+	return ISize(toPixelCenteredFrameSize(ITEM_MIN_SIZE.width + freeWidth / maxItemsInRow, ITEM_BUTTON_SIZE.width),
+		ITEM_MIN_SIZE.height + freeHeight / maxRowCount);
 }
 
 //due to use unique_ptr on Section, we need to define destructor in cpp file to avoid incomplete type error

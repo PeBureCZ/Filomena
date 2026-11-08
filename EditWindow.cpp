@@ -21,7 +21,7 @@ void EditWindow::initialize() noexcept
 		setValueNumberValidator();
 
 	//placed on the opposite side of the accept button
-	auto deleteButton = createImageButton("delete", FPoint(5.f, -5.f), GuiAlign::BottomLeft, AddWindowConstants::REMOVE_MOUSE_OVER_COLOR);
+	auto deleteButton = createImageButton("delete", FPoint(5.f, -5.f), GuiAlign::BottomLeft);
 	if (!deleteButton)
 		return;
 	deleteButton->setOnLMBClick([this]() { onDeleteClick(); });

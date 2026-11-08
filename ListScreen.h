@@ -5,6 +5,7 @@
 #include <functional>
 #include <vector>
 #include <memory>
+#include <string>
 
 #include "SectionHandler.h"
 #include "CategoryHandler.h"
@@ -37,6 +38,10 @@ private:
 	void onEditElement(const EditElementEvent& event);
 	void onDeleteElement(const DeleteElementEvent& event);
 	void onDataSaved(const DataSavedEvent& event);
+	/**exit button: back to the main screen, asks first when there are unsaved changes*/
+	void onLeaveListRequest();
+	/**Ano calls onConfirm, Ne keeps the list*/
+	void openUnsavedChangesConfirmation(const std::wstring& question, std::function<void()> onConfirm);
 	void updateAllHandlers();
 	/**only one message window at a time: closes the previous one*/
 	void showMessageWindow(std::shared_ptr<MgeMessageWindow>&& messageWindow);

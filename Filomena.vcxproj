@@ -156,6 +156,7 @@
     <ClCompile Include="BudgetElement.cpp" />
     <ClCompile Include="SectionHandler.cpp" />
     <ClCompile Include="SharedForHandlers.cpp" />
+    <ClCompile Include="StyledButton.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AddWindow.h" />
@@ -173,6 +174,7 @@
     <ClInclude Include="SectionHandler.h" />
     <ClInclude Include="Settings.h" />
     <ClInclude Include="SharedForHandlers.h" />
+    <ClInclude Include="StyledButton.h" />
   </ItemGroup>
   <Import Project="Filomena.Deploy.targets" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -4,7 +4,7 @@
 #include "MgeImage.h"
 #include "MgeFrame.h"
 #include "Definitions.h"
-#include "MgeButton.h"
+#include "StyledButton.h"
 #include "Events.h"
 
 void ItemRow::setMaxItemSize(ISize size)
@@ -19,30 +19,17 @@ void ItemRow::setMaxItemSize(ISize size)
 
 void ItemRow::createItemButton(const std::string& item)
 {
-	MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder("item_button", GraphicItemLayer::GUI_LAYER);
-	_ASSERT(ITEM_BUTTON_SIZE.width == buttonImage.getSize().width && ITEM_BUTTON_SIZE.height == buttonImage.getSize().height);
-
-	auto invisFrameAroundButton = mge::createFrame(FPoint(), ISize(1, 1));
-	invisFrameAroundButton->setMinSize(ITEM_MIN_SIZE);
-	invisFrameAroundButton->setMaxSize(m_maxItemSize);
-	invisFrameAroundButton->setColor(INVIS_COLOR);
-	addWidget(invisFrameAroundButton);
-
-	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
-
+	auto buttonPart = filomena::createStyledButton("item_button");
+	_ASSERT(buttonPart->getSize() == ITEM_BUTTON_SIZE);
 	buttonPart->setButtonText(item, 17, GuiAlign::MiddleCenter);
-	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
-	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
-
-	auto buttonClickLambda = [this, item, buttonId = buttonPart->getId()]()
-		{ sendEvent(ItemButtonClickEvent(buttonId)); };
-	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
+	//todo: LMB on an item (no action yet)
 	buttonPart->setOnRMBClick([this, buttonId = buttonPart->getId()]() { sendEvent(ItemButtonRmbClickEvent(buttonId)); });
 
-	buttonPart->setAlignment(GuiAlign::MiddleCenter);
+	auto invisFrameAroundButton = filomena::createButtonFrame(buttonPart, ITEM_MIN_SIZE);
+	invisFrameAroundButton->setMinSize(ITEM_MIN_SIZE);
+	invisFrameAroundButton->setMaxSize(m_maxItemSize);
+	addWidget(invisFrameAroundButton);
 	m_itemGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
-	invisFrameAroundButton->addWidget(buttonPart);
 }
 
 void ItemRow::setItemsCountTo(size_t count)

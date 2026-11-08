@@ -9,48 +9,19 @@ class BudgetElement;
 
 enum CustomEventType
 {
-    SectionEvent = MgeEventType::lastMgeReserved + 1,
-    AcceptSectionName,
+    AcceptSectionName = MgeEventType::lastMgeReserved + 1,
     AcceptCategoryName,
     AcceptItemName,
     UpdateCategories,
     UpdateItems,
-    CategoryClick,
-    ItemClick,
     ItemRmbClick,
     OpenEditWindow,
     EditElement,
     DeleteElement,
     DataSaved,
-};
-
-struct SectionButtonClickEvent
-{
-    SectionButtonClickEvent(uintptr_t id)
-        : buttonId(id)
-    {}
-    MGE_EVENT_TYPE = SectionEvent;
-	uintptr_t buttonId = 0;
-};
-
-struct CategoryButtonClickEvent
-{
-    CategoryButtonClickEvent(uintptr_t id)
-        : buttonId(id)
-    {
-    }
-    MGE_EVENT_TYPE = CategoryClick;
-    uintptr_t buttonId = 0;
-};
-
-struct ItemButtonClickEvent
-{
-    ItemButtonClickEvent(uintptr_t id)
-        : buttonId(id)
-    {
-    }
-    MGE_EVENT_TYPE = ItemClick;
-    uintptr_t buttonId = 0;
+    OpenListScreen,
+    LeaveListRequest,
+    OpenMainScreen,
 };
 
 struct ItemButtonRmbClickEvent
@@ -150,4 +121,22 @@ struct UpdateItemsEvent
 {
     UpdateItemsEvent() = default;
     MGE_EVENT_TYPE = UpdateItems;
+};
+
+struct OpenListScreenEvent
+{
+    OpenListScreenEvent() = default;
+    MGE_EVENT_TYPE = OpenListScreen;
+};
+
+struct LeaveListRequestEvent
+{
+    LeaveListRequestEvent() = default;
+    MGE_EVENT_TYPE = LeaveListRequest;
+};
+
+struct OpenMainScreenEvent
+{
+    OpenMainScreenEvent() = default;
+    MGE_EVENT_TYPE = OpenMainScreen;
 };

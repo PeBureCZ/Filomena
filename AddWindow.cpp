@@ -1,6 +1,6 @@
 #include "AddWindow.h"
 
-#include "MgeButton.h"
+#include "StyledButton.h"
 #include "Definitions.h"
 #include "MgeTextFrame.h"
 #include "Events.h"
@@ -62,10 +62,10 @@ void AddWindow::initialize() noexcept
 	auto headerTextFrame = mge::createTextFrame(FPoint(5, 5), ISize(1, 1), getHeaderText(), 20, GraphicItemLayer::WINDOW_LAYER, MgeColor(240, 240, 240));
 	m_windowBackground->addWidget(headerTextFrame);
 
-	auto closeButton = createImageButton("close", FPoint(-5.f, 5.f), GuiAlign::TopRight, REMOVE_MOUSE_OVER_COLOR);
+	auto closeButton = createImageButton("close", FPoint(-5.f, 5.f), GuiAlign::TopRight);
 	setCloseButton(closeButton);
 
-	auto acceptButton = createImageButton("accept", FPoint(-5.f, -5.f), GuiAlign::BottomRight, ACCEPT_MOUSE_OVER_COLOR);
+	auto acceptButton = createImageButton("accept", FPoint(-5.f, -5.f), GuiAlign::BottomRight);
 	acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
 
 	const float labelY = static_cast<float>(HEADER_HEIGHT_PXLS + MARGIN_PXLS);
@@ -111,14 +111,15 @@ void AddWindow::createIconButton(const FPoint& position)
 	const bool isDefaultIcon = m_iconName.empty();
 	MgeImage iconImg = MgeImage::loadImageFromDefaultFolder((isDefaultIcon) ? DEFAULT_ICON_NAME : m_iconName, GraphicItemLayer::WINDOW_LAYER);
 	_ASSERT(iconImg.getSize() == ISize(AddWindowConstants::ICON_SIZE_PXLS, AddWindowConstants::ICON_SIZE_PXLS));
-	m_iconButton = mge::createButton(position, std::move(iconImg), TextureId(), TextureId(), GraphicItemLayer::WINDOW_LAYER);
+	const TextureId iconTexture = iconImg.getTextureID();
+	m_iconButton = mge::createButton(position, std::move(iconImg), iconTexture, iconTexture, iconTexture, iconTexture, GraphicItemLayer::WINDOW_LAYER);
 
 	MgeColor defaultColor = DEF_GRAY_COLOR;
 	MgeColor mouseOverColor = DEF_BLUE_COLOR;
 	if (isDefaultIcon)
 		defaultColor.a = mouseOverColor.a = DEFAULT_ICON_ALPHA;
-	m_iconButton->setDefaultButtonColor(defaultColor);
-	m_iconButton->setMouseOverButtonColor(mouseOverColor);
+	m_iconButton->setColor(defaultColor);
+	m_iconButton->setHoveredColor(mouseOverColor);
 	//todo: icon selection - only the default icon exists now
 	m_windowBackground->addWidget(m_iconButton);
 }
@@ -144,17 +145,13 @@ void AddWindow::setInitialValues(const std::string& text_utf8, const std::string
 	m_initialDescription = description_utf8;
 }
 
-mge::Button AddWindow::createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment, const MgeColor& mouseOverColor)
+mge::Button AddWindow::createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment)
 {
 	_ASSERT(m_windowBackground);
 	if (!m_windowBackground)
 		return nullptr;
 
-	MgeImage image = MgeImage::loadImageFromDefaultFolder(imageName, GraphicItemLayer::WINDOW_LAYER);
-	auto textureId = image.getTextureID();
-	auto button = mge::createButton(position, std::move(image), textureId, textureId, GraphicItemLayer::WINDOW_LAYER);
-	button->setMouseOverButtonColor(mouseOverColor);
-	button->setDefaultButtonColor(WHITE_COLOR);
+	auto button = filomena::createStyledButton(imageName, GraphicItemLayer::WINDOW_LAYER, position);
 	button->setAlignment(alignment);
 	m_windowBackground->addWidget(button);
 	return button;

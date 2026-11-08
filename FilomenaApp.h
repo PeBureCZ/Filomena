@@ -27,6 +27,8 @@ protected:
 
 private:
 
+    /**locked: main-screen client size, no resize border / maximize box; unlocked: resizable again (ListScreen)*/
+    void lockMainWindow(bool isLocked);
     void CreateListScreen();
     void CreateMainScreen();
 };

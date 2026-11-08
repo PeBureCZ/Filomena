@@ -1,6 +1,6 @@
 #include "SectionHandler.h"
 
-#include "MgeButton.h"
+#include "StyledButton.h"
 #include "BasicShapes.h"
 #include "MgeSizer.h"
 #include "MgeTextFrame.h"
@@ -16,12 +16,13 @@ constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
 
 constexpr ISize ARROW_BUT_SIZE(55, 45);
+constexpr float TOP_BUTTON_EDGE_OFFSET = 10.f; //top bar buttons to the window edge
+constexpr float TOP_BUTTON_SPACING = 4.f; //between the frames of exit and save (+ 2 px inside each frame)
 
 SectionHandler::SectionHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
-	bindEvent<SectionButtonClickEvent>([this](const SectionButtonClickEvent& event) { onSectionButtonClick(event.buttonId); });
 	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent& event) { onAcceptCreateSectionEvent(event.m_sectionName, event.m_iconName); });
 }
 
@@ -43,30 +44,25 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 	topListBar->addTextLine(LIST_NAME_TEMP, 40);
 	topListBar->setTextsAlign(GuiAlign::TopCenter);
 
-	auto sectionButtonInvisBorder = mge::createFrame(FPoint(-10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
-	sectionButtonInvisBorder->setColor(INVIS_COLOR);
-	sectionButtonInvisBorder->setAlignment(GuiAlign::MiddleRight);
-	MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder("plus_button", GraphicItemLayer::GUI_LAYER); 
-	auto addSectionBut = mge::createButton(FPoint(), std::move(buttonImage));
-	addSectionBut->setOnLMBClick([this]() {onAddSection(); });
-	addSectionBut->setDefaultButtonColor(DEF_GRAY_COLOR);
-	addSectionBut->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	addSectionBut->setAlignment(GuiAlign::MiddleCenter);
-	topListBar->addWidget(sectionButtonInvisBorder);
-	sectionButtonInvisBorder->addWidget(addSectionBut);
+	//frames around the top buttons
+	auto addTopButton = [&topListBar](const std::string& imageName, float x, GuiAlign frameAlign, VoidCallback onClick)
+		{
+			auto button = filomena::createStyledButton(imageName);
+			button->setOnLMBClick(std::move(onClick));
+			const ISize buttonSize = button->getSize();
+			const ISize frameSize(toPixelCenteredFrameSize(TOP_BAR_HEIGHT, buttonSize.width), toPixelCenteredFrameSize(TOP_BAR_HEIGHT, buttonSize.height));
+			auto frame = filomena::createButtonFrame(button, frameSize, FPoint(x, 0.f));
+			frame->setAlignment(frameAlign); //Middle* would center the odd-sized frame on x.5
+			topListBar->addWidget(frame);
+			return frame;
+		};
 
-	auto referenceButtonInvisBorder = mge::createFrame(FPoint(10.f, 0.f), ISize(TOP_BAR_HEIGHT, TOP_BAR_HEIGHT));
-	referenceButtonInvisBorder->setColor(INVIS_COLOR);
-	referenceButtonInvisBorder->setAlignment(GuiAlign::MiddleLeft);
-	MgeImage buttonReferenceImage = MgeImage::loadImageFromDefaultFolder("save_button", GraphicItemLayer::GUI_LAYER);
-	auto addSaveButton = mge::createButton(FPoint(), std::move(buttonReferenceImage));
-	addSaveButton->setOnLMBClick([this]() {onSave(); });
-	addSaveButton->setColor(WHITE_COLOR);
-	addSaveButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-	addSaveButton->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	addSaveButton->setAlignment(GuiAlign::MiddleCenter);
-	topListBar->addWidget(referenceButtonInvisBorder);
-	referenceButtonInvisBorder->addWidget(addSaveButton);
+	//right side: add section
+	addTopButton("plus_button", -TOP_BUTTON_EDGE_OFFSET, GuiAlign::TopRight, [this]() { onAddSection(); });
+
+	auto exitFrame = addTopButton("exit", TOP_BUTTON_EDGE_OFFSET, GuiAlign::TopLeft, [this]() { sendEvent(LeaveListRequestEvent()); });
+	const float saveX = TOP_BUTTON_EDGE_OFFSET + static_cast<float>(exitFrame->getSize().width) + TOP_BUTTON_SPACING;
+	addTopButton("save_button", saveX, GuiAlign::TopLeft, [this]() { onSave(); });
 
 	getSectionSizer(); //initialize
 }
@@ -145,14 +141,21 @@ void SectionHandler::createArrowButton(bool leftArrow)
 	_ASSERT(!arrowBackground); //arrow but exist
 	if (!arrowBackground)
 	{
-		MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder((leftArrow) ? "arrow_l" : "arrow_r", GraphicItemLayer::GUI_LAYER);
+		auto arrowBut = filomena::createStyledButton((leftArrow) ? "arrow_l" : "arrow_r");
+		const ISize imgSize = arrowBut->getSize();
+		_ASSERT(ARROW_BUT_SIZE == ISize(imgSize.width + 10, imgSize.height));
+		arrowBut->setMinSize(imgSize);
+		arrowBut->setMaxSize(imgSize);
 
-		arrowBackground = mge::createFrame(FPoint(), ARROW_BUT_SIZE);
+		if (leftArrow)
+			arrowBut->setOnLMBClick([this]() {onLeftArrowClick(); });
+		else
+			arrowBut->setOnLMBClick([this]() {onRightArrowClick(); });
+
+		arrowBackground = filomena::createButtonFrame(arrowBut, ARROW_BUT_SIZE);
+		arrowBut->setAlignment((leftArrow) ? GuiAlign::MiddleRight : GuiAlign::MiddleLeft); //towards the section buttons
 		arrowBackground->setMaxSize(ARROW_BUT_SIZE);
 		arrowBackground->setMinSize(ARROW_BUT_SIZE);
-		arrowBackground->setColor(INVISIBLE_COLOR);
-		ISize imgSize = buttonImage.getSize();
-		_ASSERT(ARROW_BUT_SIZE == ISize(imgSize.width + 10, imgSize.height));
 
 		constexpr size_t firstIndex = 0;
 
@@ -167,20 +170,6 @@ void SectionHandler::createArrowButton(bool leftArrow)
 		{
 			_ASSERT(false); //unhandled
 		}
-
-		auto arrowBut = mge::createButton(FPoint(), std::move(buttonImage));
-		arrowBut->setMinSize(imgSize);
-		arrowBut->setMaxSize(imgSize);
-		arrowBut->setDefaultButtonColor(DEF_GRAY_COLOR);
-		arrowBut->setMouseOverButtonColor(DEF_BLUE_COLOR);
-		arrowBut->setAlignment((leftArrow) ? GuiAlign::MiddleRight : GuiAlign::MiddleLeft);
-
-		if (leftArrow)
-			arrowBut->setOnLMBClick([this]() {onLeftArrowClick(); });
-		else
-			arrowBut->setOnLMBClick([this]() {onRightArrowClick(); });
-
-		arrowBackground->addWidget(arrowBut);
 	}
 }
 
@@ -203,30 +192,16 @@ void SectionHandler::createSectionButton(const std::string& name)
 		return;
 	}
 
-	auto maxSectionSize = getMaxSectionSize();
-	auto invisFrameAroundButton = mge::createFrame(FPoint(), ISize(1, 1));
-	invisFrameAroundButton->setMaxSize(maxSectionSize);
-	invisFrameAroundButton->setMinSize(SECTION_SIZE);
-	invisFrameAroundButton->setColor(INVISIBLE_COLOR);
-
-	MgeImage buttonImage = MgeImage::loadImageFromDefaultFolder("section_button", GraphicItemLayer::GUI_LAYER); 
-	auto buttonPart = mge::createButton(FPoint(), std::move(buttonImage));
-
+	auto buttonPart = filomena::createStyledButton("section_button");
 	buttonPart->setButtonText(name, 14, GuiAlign::MiddleCenter);
-	buttonPart->setDefaultButtonColor(DEF_GRAY_COLOR);
-	buttonPart->setMouseOverButtonColor(DEF_BLUE_COLOR);
-	buttonPart->setButtonTextColors(BLACK_COLOR, WHITE_COLOR);
-
-	auto buttonClickLambda = [this, name, buttonId = buttonPart->getId()]()
-		{ sendEvent(SectionButtonClickEvent(buttonId)); };
-
-	buttonPart->setOnLMBClick(std::move(buttonClickLambda));
+	buttonPart->setOnLMBClick([this, buttonId = buttonPart->getId()]() { onSectionButtonClick(buttonId); });
 	buttonPart->setOnRMBClick([this, buttonId = buttonPart->getId()]() { onSectionButtonRmbClick(buttonId); });
-	buttonPart->setAlignment(GuiAlign::MiddleCenter);
+
+	auto invisFrameAroundButton = filomena::createButtonFrame(buttonPart, SECTION_SIZE);
+	invisFrameAroundButton->setMaxSize(getMaxSectionSize());
+	invisFrameAroundButton->setMinSize(SECTION_SIZE);
 
 	m_sectionGuiElements.emplace_back(buttonPart, invisFrameAroundButton);
-	invisFrameAroundButton->addWidget(buttonPart);
-
 	m_sectionSizer->addWidget(invisFrameAroundButton);
 }
 
@@ -328,42 +303,7 @@ void SectionHandler::updateAllSectionButtons()
 
 void SectionHandler::resetActiveButton()
 {
-	auto list = Filomena::getSafeListData();
-
-	//button color
-	auto activeSectionIndex_opt = list->getActiveSectionIndex();
-	if (!activeSectionIndex_opt)
-	{
-		if (auto activeSectionButton = m_activeSectionButton.lock())
-		{
-			activeSectionButton->setColor(DEF_GRAY_COLOR);
-			activeSectionButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-		}
-		m_activeSectionButton.reset();
-		return;
-	}
-	else if (activeSectionIndex_opt.value() <= m_firstVisibleSectionIndex + m_sectionGuiElements.size())
-	{
-		if (auto activeSectionButton = m_activeSectionButton.lock())
-		{
-			activeSectionButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-			activeSectionButton->setColor(DEF_GRAY_COLOR);
-		}
-		if (activeSectionIndex_opt.value() >= m_firstVisibleSectionIndex
-			&& activeSectionIndex_opt.value() - m_firstVisibleSectionIndex < m_sectionGuiElements.size())
-		{
-			m_activeSectionButton = m_sectionGuiElements[activeSectionIndex_opt.value() - m_firstVisibleSectionIndex].button;
-			_ASSERT(!m_activeSectionButton.expired());
-			if (auto actualButton = m_activeSectionButton.lock())
-			{
-				actualButton->setDefaultButtonColor(DEF_BLUE_COLOR);
-				actualButton->setColor(DEF_BLUE_COLOR);
-			}
-		}
-		//else -> out of range
-	}
-	else if (auto activeSectionButton = m_activeSectionButton.lock())
-		m_activeSectionButton.reset();
+	updateActiveButton(m_sectionGuiElements, m_firstVisibleSectionIndex, Filomena::getSafeListData()->getActiveSectionIndex());
 }
 
 void SectionHandler::onRightArrowClick()
@@ -393,34 +333,14 @@ void SectionHandler::onLeftArrowClick()
 
 void SectionHandler::onSectionButtonClick(uintptr_t buttonId)
 {
-	size_t actualButtonIndex = 0;
-	for (auto& sectionElement : m_sectionGuiElements)
-	{
-		if (auto but = sectionElement.button.lock())
-		{
-			if (but->getId() != buttonId)
-			{
-				++actualButtonIndex;
-				continue;
-			}
+	auto buttonIndex_opt = findButtonIndex(m_sectionGuiElements, buttonId);
+	_ASSERT(buttonIndex_opt);
+	if (!buttonIndex_opt)
+		return;
 
-			if (auto previousButton = m_activeSectionButton.lock())
-			{
-				previousButton->setColor(DEF_GRAY_COLOR);
-				previousButton->setDefaultButtonColor(DEF_GRAY_COLOR);
-			}
-			but->setColor(DEF_BLUE_COLOR);
-			but->setDefaultButtonColor(DEF_BLUE_COLOR);
-			m_activeSectionButton = but;
-			auto list = Filomena::getSafeListData();
-			size_t sectionIndex = m_firstVisibleSectionIndex + actualButtonIndex;
-			list->setActiveSection(sectionIndex);
-			sendEvent(UpdateCategoriesEvent());
-			break;
-		}
-		_ASSERT(false); //wrong behavior
-		++actualButtonIndex;
-	}
+	Filomena::getSafeListData()->setActiveSection(m_firstVisibleSectionIndex + buttonIndex_opt.value());
+	resetActiveButton();
+	sendEvent(UpdateCategoriesEvent());
 }
 
 void SectionHandler::onSectionButtonRmbClick(uintptr_t buttonId)
@@ -466,7 +386,7 @@ ISize SectionHandler::getMaxSectionSize() const
 	const int usedWidth = (int)maxCount * SECTION_SIZE.width + 2 * ARROW_BUT_SIZE.width;
 	const int freeWidth = (std::max)(0, size.width - usedWidth);
 
-	return ISize(SECTION_SIZE.width + freeWidth / (int)maxCount, SECTION_SIZE.height);
+	return ISize(toPixelCenteredFrameSize(SECTION_SIZE.width + freeWidth / static_cast<int>(maxCount), SECTION_BUTTON_SIZE.width), SECTION_SIZE.height);
 }
 
 size_t SectionHandler::getMaxSectionCount() const

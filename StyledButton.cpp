@@ -1,0 +1,31 @@
+#include "StyledButton.h"
+
+#include "MgeTextFrame.h"
+#include "Definitions.h"
+
+namespace filomena
+{
+	mge::Button createStyledButton(const std::string& imageName, GraphicItemLayer layer, const FPoint& position)
+	{
+		MgeImage image = MgeImage::loadImageFromDefaultFolder(imageName, layer);
+		const TextureId normalTexture = image.getTextureID();
+		const TextureId hoverTexture = MgeImage::loadImageFromDefaultFolder(imageName + HOVER_IMAGE_SUFFIX, layer).getTextureID();
+
+		//active (+ hovered active) = hover look, disabled = normal image with the engine's disabled color
+		auto newButton = mge::createButton(position, std::move(image), hoverTexture, hoverTexture, normalTexture, hoverTexture, layer);
+		newButton->setButtonTextColors(BUTTON_TEXT_COLOR, BUTTON_TEXT_COLOR, DISABLED_TEXT_COLOR, BUTTON_TEXT_COLOR, BUTTON_TEXT_COLOR);
+		return newButton;
+	}
+
+	mge::Frame createButtonFrame(const mge::Button& button, const ISize& frameSize, const FPoint& position)
+	{
+		_ASSERT(button);
+		auto frame = mge::createFrame(position, frameSize, GraphicItemLayer::GUI_LAYER, INVISIBLE_COLOR);
+		if (button)
+		{
+			button->setAlignment(GuiAlign::MiddleCenter);
+			frame->addWidget(button);
+		}
+		return frame;
+	}
+}

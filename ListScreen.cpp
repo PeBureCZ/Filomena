@@ -20,6 +20,7 @@ ListScreen::ListScreen()
 	bindEvent<EditElementEvent>([this](const EditElementEvent& event) { onEditElement(event); });
 	bindEvent<DeleteElementEvent>([this](const DeleteElementEvent& event) { onDeleteElement(event); });
 	bindEvent<DataSavedEvent>([this](const DataSavedEvent& event) { onDataSaved(event); });
+	bindEvent<LeaveListRequestEvent>([this](const LeaveListRequestEvent&) { onLeaveListRequest(); });
 
 	//new elements are added by the handlers, here they only mark the list as changed
 	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent&) { m_hasUnsavedChanges = true; });
@@ -46,7 +47,10 @@ void ListScreen::initialize() noexcept
 	//load need layout due to correct size of all layers
 	auto loadedList = DataManager::loadData(DataManager::getSaveFilePath());
 	if (!loadedList)
-		return; //no save yet -> keep the empty list
+	{
+		ListData::loadList(std::make_shared<ListData>()); //no save yet -> empty list (drops a list left from the previous visit)
+		return;
+	}
 
 	ListData::loadList(loadedList);
 	m_sections.updateAllSectionButtons();
@@ -142,11 +146,27 @@ bool ListScreen::hasUnsavedChanges() const noexcept
 
 void ListScreen::openCloseConfirmation(std::function<void()> onConfirmClose)
 {
+	openUnsavedChangesConfirmation(L"Opravdu chcete aplikaci zavřít bez uložení?", std::move(onConfirmClose));
+}
+
+void ListScreen::onLeaveListRequest()
+{
+	auto openMainScreen = [this]() { sendEvent(OpenMainScreenEvent()); };
+	if (!m_hasUnsavedChanges)
+	{
+		openMainScreen();
+		return;
+	}
+	openUnsavedChangesConfirmation(L"Opravdu chcete seznam opustit bez uložení?", std::move(openMainScreen));
+}
+
+void ListScreen::openUnsavedChangesConfirmation(const std::wstring& question, std::function<void()> onConfirm)
+{
 	auto messageWindow = mge::createMessageWindow
 		(L"Neuložené změny",
 			MgeMessageLabel{ L"V seznamu jsou neuložené změny." },
-			MgeMessageLabel{ L"Opravdu chcete aplikaci zavřít bez uložení?" },
-			MgeMessageButton{ L"Ano", std::move(onConfirmClose) },
+			MgeMessageLabel{ question },
+			MgeMessageButton{ L"Ano", std::move(onConfirm) },
 			MgeMessageButton{ L"Ne", nullptr }
 		);
 	showMessageWindow(std::move(messageWindow));

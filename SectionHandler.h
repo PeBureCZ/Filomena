@@ -12,7 +12,6 @@
 class MgeSizer;
 class MgeFrame;
 class AddWindow;
-class MgeButton;
 class BudgetElement;
 
 class SectionHandler : public MgeActor
@@ -59,7 +58,6 @@ private:
 	size_t m_firstVisibleSectionIndex = 0;
 
 	std::vector<BudgetGuiElement> m_sectionGuiElements;
-	std::weak_ptr<MgeButton> m_activeSectionButton;
 
 	std::weak_ptr<MgeSizer> m_parentSizer;
 	std::shared_ptr<MgeSizer> m_sectionSizer;
