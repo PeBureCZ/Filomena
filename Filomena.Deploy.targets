@@ -5,6 +5,8 @@
     so new fonts / images need no change here.
   - Runtime DLLs are picked by configuration (Debug -> "-d" / "_d" variants).
   Kept out of Filomena.vcxproj so the VS property pages never rewrite the wildcards.
+  The assets wildcard is added inside a target (like VS's own AddAsanBinariesToCopy): the IDE does not support
+  wildcard items in VC projects and warns at load time, but never evaluates targets.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
@@ -14,11 +16,21 @@
     <FilomenaMjsDll Condition="'$(Configuration)'!='Debug'">$(MSBuildThisFileDirectory)mjs_0.1.1\rLib\microJson.dll</FilomenaMjsDll>
   </PropertyGroup>
 
-  <ItemGroup>
-    <CopyFileToFolders Include="$(MSBuildThisFileDirectory)assets\**\*">
-      <DestinationFolders>$(OutDir)%(RecursiveDir)</DestinationFolders>
-    </CopyFileToFolders>
+  <PropertyGroup>
+    <PrepareForBuildDependsOn>FilomenaAddAssetsToCopy;$(PrepareForBuildDependsOn)</PrepareForBuildDependsOn>
+  </PropertyGroup>
 
+  <Target Name="FilomenaAddAssetsToCopy">
+    <!-- two steps: inside a target the unqualified %(RecursiveDir) of the item being created is empty -->
+    <ItemGroup>
+      <_FilomenaAsset Include="$(MSBuildThisFileDirectory)assets\**\*" />
+      <CopyFileToFolders Include="@(_FilomenaAsset)">
+        <DestinationFolders>$(OutDir)%(_FilomenaAsset.RecursiveDir)</DestinationFolders>
+      </CopyFileToFolders>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
     <!-- only the SFML modules Filomena / MGE actually use -->
     <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-graphics$(FilomenaSfmlSuffix)-3.dll" />
     <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-window$(FilomenaSfmlSuffix)-3.dll" />
