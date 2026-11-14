@@ -2,6 +2,7 @@
 #include "MgeWindow.h"
 
 #include <string>
+#include <optional>
 
 #include "Events.h"
 
@@ -22,6 +23,9 @@ namespace AddWindowConstants
     constexpr unsigned int INPUT_TEXT_SIZE_PXLS = 38;
     constexpr unsigned int DESCRIPTION_TEXT_SIZE_PXLS = 20;
     constexpr unsigned int LABEL_TEXT_SIZE_PXLS = 14;
+
+    constexpr size_t NAME_MAX_LENGTH = 14; //section / category name, INPUT_TEXT_SIZE_PXLS in a ~410 px field
+    constexpr size_t DESCRIPTION_MAX_LENGTH = 18; //item description, DESCRIPTION_TEXT_SIZE_PXLS in a ~360 px field
 }
 
 class MgeTextFrame;
@@ -49,6 +53,10 @@ protected:
     void clearFieldTexts();
     /**prefills the input fields and the icon, must be called before initialize()*/
     void setInitialValues(const std::string& text_utf8, const std::string& iconName, const std::string& description_utf8);
+    /**selects the unit (empty == no unit); before initialize() it replaces the default unit from Settings, after it also updates the menu*/
+    void setSelectedUnit(const std::string& unit_utf8);
+    /**unit chosen in the unit menu, empty == no unit (also without a unit menu)*/
+    [[nodiscard]] std::string getSelectedUnit() const { return m_selectedUnit_opt.value_or(std::string()); }
     /**image button (image from the default folder) added to the window background, nullptr before initialize()*/
     [[nodiscard]] mge::Button createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment);
 
@@ -59,7 +67,7 @@ private:
     std::shared_ptr<MgeTextFrame> m_descriptionFrame;
     std::shared_ptr<MgeButton> m_iconButton;
     std::shared_ptr<MgeRollMenu> m_unitMenu;
-    std::string m_selectedUnit; //shown in the unit menu, not sent with the item yet
+    std::optional<std::string> m_selectedUnit_opt; //nullopt == not chosen yet (unit menu starts with Settings::getDefaultUnit()), empty == no unit
     mge::Frame m_windowBackground;
     std::string m_iconName;
     std::string m_initialText;

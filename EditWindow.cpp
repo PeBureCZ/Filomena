@@ -10,7 +10,11 @@ EditWindow::EditWindow(const std::shared_ptr<BudgetElement>& element)
 {
 	_ASSERT(element);
 	if (element)
+	{
 		setInitialValues(element->getValue(), element->getIconName(), element->getDescription());
+		if (m_type == BudgetElement::ElementType::Item)
+			setSelectedUnit(element->getUnit());
+	}
 }
 
 void EditWindow::initialize() noexcept
@@ -31,7 +35,7 @@ void EditWindow::initialize() noexcept
 
 void EditWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& description)
 {
-	sendEvent(EditElementEvent{ m_element, text, iconName, description });
+	sendEvent(EditElementEvent{ m_element, text, iconName, description, getSelectedUnit() });
 	closeWindow();
 }
 
@@ -67,9 +71,14 @@ bool EditWindow::hasDescription() const noexcept
 	return m_type == BudgetElement::ElementType::Item;
 }
 
+bool EditWindow::hasUnit() const noexcept
+{
+	return m_type == BudgetElement::ElementType::Item;
+}
+
 ISize EditWindow::getWindowSize(const std::shared_ptr<BudgetElement>& element) noexcept
 {
 	using namespace AddWindowConstants;
 	const bool isItem = element && element->getType() == BudgetElement::ElementType::Item;
-	return ISize((isItem) ? ITEM_WIN_WIDTH_PXLS : WIN_WIDTH_PXLS, WIN_HEIGHT_PXLS);
+	return ISize((isItem) ? ADD_ITEM_WIN_WIDTH_PXLS : WIN_WIDTH_PXLS, WIN_HEIGHT_PXLS);
 }

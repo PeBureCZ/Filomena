@@ -28,8 +28,10 @@ namespace Filomena
 		[[nodiscard]] static mgeCore::DecimalSeparator getItemValueSeparator() noexcept;
 		[[nodiscard]] static size_t getValueMaxIntegerDigits() noexcept;
 		[[nodiscard]] static size_t getValueMaxDecimals() noexcept;
-		/**units offered for a new item, never empty*/
-		[[nodiscard]] static const std::vector<std::string>& getDefaultUnits() noexcept;
+		/**units offered in the unit menus (after "-" = no unit), never empty, never contains "-"*/
+		[[nodiscard]] static const std::vector<std::string>& getAvailableUnits() noexcept;
+		/**unit preselected for a new item: one of getAvailableUnits(), or empty == no unit*/
+		[[nodiscard]] static const std::string& getDefaultUnit() noexcept;
 
 		[[nodiscard]] static std::filesystem::path getConfigFilePath();
 		/**app start: loads the file, writes it back (with defaults) when it is missing or needed a repair*/
@@ -38,7 +40,7 @@ namespace Filomena
 		[[nodiscard]] static bool load(const std::filesystem::path& path);
 		/**creates the parent folder if needed; the old file stays untouched when saving fails*/
 		[[nodiscard]] static bool save(const std::filesystem::path& path);
-		/**re-creates the instance -> references from getDefaultUnits() taken before are invalid*/
+		/**re-creates the instance -> references from getAvailableUnits() taken before are invalid*/
 		static void resetToDefaults();
 
 	private:
@@ -49,6 +51,7 @@ namespace Filomena
 		mgeCore::DecimalSeparator m_itemValueSeparator = mgeCore::DecimalSeparator::DotAndComma;
 		size_t m_valueMaxIntegerDigits = 7;
 		size_t m_valueMaxDecimals = 2;
-		std::vector<std::string> m_defaultUnits = { "Kč", "kW" };
+		std::vector<std::string> m_availableUnits = { "Kč", "kW" };
+		std::string m_defaultUnit = "Kč"; //must be in m_availableUnits or empty
 	};
 }

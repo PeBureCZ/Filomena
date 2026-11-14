@@ -19,6 +19,7 @@ protected:
     [[nodiscard]] std::wstring getHeaderText() const override;
     [[nodiscard]] std::wstring getNameLabelText() const override;
     [[nodiscard]] bool hasDescription() const noexcept override;
+    [[nodiscard]] bool hasUnit() const noexcept override;
 
 private:
     std::weak_ptr<BudgetElement> m_element;

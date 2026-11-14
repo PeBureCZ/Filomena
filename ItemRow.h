@@ -2,15 +2,14 @@
 #include "MgeSizer.h"
 
 #include <vector>
-#include <utility>
-#include <string>
 #include <optional>
+#include <cstdint>
 
-#include "BudgetElement.h"
 #include "SharedForHandlers.h"
+#include "Definitions.h"
 
-constexpr ISize ITEM_BUTTON_SIZE = ISize(250, 45);
-constexpr ISize ITEM_MIN_SIZE = ISize(252, 47);
+constexpr ISize ITEM_BUTTON_SIZE = ISize(250, 45); //== item_button.png
+constexpr ISize ITEM_MIN_SIZE = ISize(ITEM_BUTTON_SIZE.width + 2 * ITEM_BUTTON_MARGIN, ITEM_BUTTON_SIZE.height + 2 * ITEM_BUTTON_MARGIN);
 
 class BudgetElement;
 
@@ -22,10 +21,13 @@ public:
 	{
 	}
 
+	/**size of one item slot (button centered in it); the row is exactly one slot high*/
 	void setMaxItemSize(ISize size);
-	void createItemButton(const std::string& item);
+	/**empty item button, its content is set by setItem()*/
+	void createItemButton();
 	void setItemsCountTo(size_t count);
-	void setItemName(size_t indexInRow, const std::string& name);
+	/**(re)builds the content (icon, description, value, unit) of the button at the index from the item*/
+	void setItem(size_t indexInRow, const BudgetElement& item);
 
 	size_t getItemCount() const noexcept;
 	/**index of the item button in this row, nullopt when the button is not here*/
@@ -36,4 +38,3 @@ private:
 	ISize m_maxItemSize = ISize(ITEM_MIN_SIZE);
 	std::vector<BudgetGuiElement> m_itemGuiElements;
 };
-

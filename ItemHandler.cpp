@@ -86,7 +86,7 @@ void ItemHandler::updateAllRows()
 		_ASSERT(itemsRequired < 1000);
 		while (itemsRequired > 0 && itemsRequired < 1000)
 		{
-			auto newRow = createNewRow("");
+			auto newRow = createNewRow(false);
 			_ASSERT(newRow);
 			createRowWithRequiredItems(newRow);
 		}
@@ -98,7 +98,7 @@ void ItemHandler::updateAllRows()
 	makeLayout();
 }
 
-void ItemHandler::createNewItem(const std::string& value, const std::string& iconName, const std::string& description)
+void ItemHandler::createNewItem(const std::string& value, const std::string& iconName, const std::string& description, const std::string& unit)
 {
 	auto category = Filomena::getSafeListData()->getActiveCategory();
 	_ASSERT(m_itemSizer && !m_parentSizer.expired() && category);
@@ -107,6 +107,7 @@ void ItemHandler::createNewItem(const std::string& value, const std::string& ico
 
 	auto item = std::make_shared<BudgetElement>(value, BudgetElement::ElementType::Item, iconName);
 	item->setDescription(description);
+	item->setUnit(unit);
 	category->editElements().push_back(std::move(item));
 
 	size_t maxRowCount = getMaxItemsInRow();
@@ -120,17 +121,17 @@ void ItemHandler::createNewItem(const std::string& value, const std::string& ico
 				continue;
 			if (row->getItemCount() < maxRowCount)
 			{
-				row->createItemButton(value);
+				row->createItemButton(); //content set by updateAllRows() below
 				created = true;
 				break;
 			}
 		}
 
 		if (!created)
-			createNewRow(value);
+			createNewRow(true);
 	}
 	else
-		createNewRow(value);
+		createNewRow(true);
 
 	updateAllRows();
 }
@@ -196,6 +197,12 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 	itemsPanel->addWidget(m_itemSizer);
 	m_itemsAndSumSizer->addWidget(itemsPanel);
 
+	//keeps the item rows under the panel's top border (the sizer starts at the panel's top edge)
+	auto topBorderSpacer = mge::createFrame(FPoint(), ISize(1, 1), GraphicItemLayer::GUI_LAYER, INVISIBLE_COLOR);
+	topBorderSpacer->setMinSize(1, BORDER_WIDTH_PXLS);
+	topBorderSpacer->setMaxSize(MAX_SIZE, BORDER_WIDTH_PXLS);
+	m_itemSizer->addWidget(topBorderSpacer);
+
 	auto sumText = mge::createTextFrame(FPoint(0, 0), ISize(1, 1), "");
 	auto id2 = sumText->getId();
 	sumText->setColor(WHITE_COLOR);
@@ -229,7 +236,7 @@ void ItemHandler::createAddItemWindow()
 void ItemHandler::onAcceptCreateItemEvent(const AcceptItemNameEvent& event)
 {
 	_ASSERT(!event.m_itemName.empty());
-	createNewItem(event.m_itemName, event.m_iconName, event.m_description);
+	createNewItem(event.m_itemName, event.m_iconName, event.m_description, event.m_unit);
 }
 
 void ItemHandler::onItemButtonRmbClick(uintptr_t buttonId)
@@ -296,20 +303,19 @@ void ItemHandler::setItemValues(const std::shared_ptr<BudgetElement>& category)
 				break;
 
 		}
-		actualRow->setItemName(actualItemIndex % itemsInRow, item->getValue());
+		actualRow->setItem(actualItemIndex % itemsInRow, *item);
 		_ASSERT(actualItemIndex < allItems.size());
 		++actualItemIndex;
 	}
 }
 
-std::shared_ptr<ItemRow> ItemHandler::createNewRow(const std::string& newItemName)
+std::shared_ptr<ItemRow> ItemHandler::createNewRow(bool withItemButton)
 {
 	auto newRow = std::make_shared<ItemRow>();
-	newRow->setMaxItemSize(getMaxItemSize());
-	newRow->setMaxSize(ISize(MAX_SIZE, static_cast<int>((double)ITEM_MIN_SIZE.height * 1.4)));
+	newRow->setMaxItemSize(getMaxItemSize()); //also the row height
 	m_itemSizer->addWidget(newRow);
-	if (!newItemName.empty())
-		newRow->createItemButton(newItemName);
+	if (withItemButton)
+		newRow->createItemButton();
 	m_itemRows.push_back(newRow); //add first item in row
 	return newRow;
 }
@@ -358,8 +364,15 @@ size_t ItemHandler::getMaxRow() const
 	if (!m_itemSizer)
 		return 0;
 
-	const auto size = m_itemSizer->getSize();
-	return size.height / ITEM_MIN_SIZE.height;
+	return static_cast<size_t>(getItemAreaHeight() / ITEM_MIN_SIZE.height);
+}
+
+int ItemHandler::getItemAreaHeight() const
+{
+	_ASSERT(m_itemSizer);
+	if (!m_itemSizer)
+		return 0;
+	return (std::max)(0, m_itemSizer->getSize().height - 2 * static_cast<int>(BORDER_WIDTH_PXLS)); //inside the top and bottom border
 }
 
 ISize ItemHandler::getMaxItemSize() const
@@ -368,14 +381,16 @@ ISize ItemHandler::getMaxItemSize() const
 	if (!m_itemSizer)
 		return ITEM_MIN_SIZE;
 
+	// the area is split into equal slots for as many items as fit, whether they exist or not
+	// -> every item keeps the same size and position, also in a half-filled row / list
 	const auto size = m_itemSizer->getSize();
 	int maxItemsInRow = (std::max)(1, (int)getMaxItemsInRow());
 	int maxRowCount = (std::max)(1, (int)getMaxRow());
 	int freeWidth = (std::max)(0, size.width - (ITEM_MIN_SIZE.width * maxItemsInRow));
-	int freeHeight = (std::max)(0, size.height - (ITEM_MIN_SIZE.height * maxRowCount));
+	int freeHeight = (std::max)(0, getItemAreaHeight() - (ITEM_MIN_SIZE.height * maxRowCount));
 
 	return ISize(toPixelCenteredFrameSize(ITEM_MIN_SIZE.width + freeWidth / maxItemsInRow, ITEM_BUTTON_SIZE.width),
-		ITEM_MIN_SIZE.height + freeHeight / maxRowCount);
+		toPixelCenteredFrameSize(ITEM_MIN_SIZE.height + freeHeight / maxRowCount, ITEM_BUTTON_SIZE.height));
 }
 
 //due to use unique_ptr on Section, we need to define destructor in cpp file to avoid incomplete type error

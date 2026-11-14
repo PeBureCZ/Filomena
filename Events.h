@@ -46,8 +46,9 @@ struct OpenEditWindowEvent
 
 struct EditElementEvent
 {
-    EditElementEvent(std::weak_ptr<BudgetElement> element, const std::string& value_utf8, const std::string& iconName, const std::string& description_utf8)
-        : m_element(std::move(element)), m_value(value_utf8), m_iconName(iconName), m_description(description_utf8)
+    EditElementEvent(std::weak_ptr<BudgetElement> element, const std::string& value_utf8, const std::string& iconName, const std::string& description_utf8,
+        const std::string& unit_utf8)
+        : m_element(std::move(element)), m_value(value_utf8), m_iconName(iconName), m_description(description_utf8), m_unit(unit_utf8)
     {
     }
     MGE_EVENT_TYPE = EditElement;
@@ -55,6 +56,7 @@ struct EditElementEvent
     std::string m_value; //utf8
     std::string m_iconName;
     std::string m_description; //utf8, empty for sections and categories
+    std::string m_unit; //utf8, empty == no unit (always for sections and categories)
 };
 
 struct DeleteElementEvent
@@ -101,14 +103,15 @@ struct AcceptCategoryNameEvent
 
 struct AcceptItemNameEvent
 {
-    AcceptItemNameEvent(const std::string& itemName_utf8, const std::string& iconName, const std::string& description_utf8)
-        : m_itemName(itemName_utf8), m_iconName(iconName), m_description(description_utf8)
+    AcceptItemNameEvent(const std::string& itemName_utf8, const std::string& iconName, const std::string& description_utf8, const std::string& unit_utf8)
+        : m_itemName(itemName_utf8), m_iconName(iconName), m_description(description_utf8), m_unit(unit_utf8)
     {
     }
     MGE_EVENT_TYPE = AcceptItemName;
     std::string m_itemName; //utf8
     std::string m_iconName;
     std::string m_description; //utf8, may be empty
+    std::string m_unit; //utf8, empty == no unit
 };
 
 struct UpdateCategoriesEvent

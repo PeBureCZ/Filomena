@@ -42,6 +42,29 @@ TEST(BudgetElement, ItemDescriptionIsStored)
 	EXPECT_EQ(item.getDescription(), "bread");
 }
 
+TEST(BudgetElement, NewItemHasNoUnit)
+{
+	const BudgetElement item("12.5", BudgetElement::ElementType::Item);
+
+	EXPECT_TRUE(item.getUnit().empty());
+}
+
+TEST(BudgetElement, MoveKeepsUnitAndDescription)
+{
+	BudgetElement item("12.5", BudgetElement::ElementType::Item);
+	item.setDescription("bread");
+	item.setUnit("Kč");
+
+	BudgetElement movedItem(std::move(item));
+	EXPECT_EQ(movedItem.getUnit(), "Kč");
+	EXPECT_EQ(movedItem.getDescription(), "bread");
+
+	BudgetElement assignedItem("0", BudgetElement::ElementType::Item);
+	assignedItem = std::move(movedItem);
+	EXPECT_EQ(assignedItem.getUnit(), "Kč");
+	EXPECT_EQ(assignedItem.getDescription(), "bread");
+}
+
 TEST(BudgetElement, NewElementHasNoChildrenAndNoActiveElement)
 {
 	BudgetElement category("Food", BudgetElement::ElementType::Category);

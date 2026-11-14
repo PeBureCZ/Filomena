@@ -54,7 +54,8 @@ protected:
 		EXPECT_EQ(Settings::getItemValueSeparator(), mgeCore::DecimalSeparator::DotAndComma);
 		EXPECT_EQ(Settings::getValueMaxIntegerDigits(), 7u);
 		EXPECT_EQ(Settings::getValueMaxDecimals(), 2u);
-		EXPECT_EQ(Settings::getDefaultUnits(), (std::vector<std::string>{ "Kč", "kW" }));
+		EXPECT_EQ(Settings::getAvailableUnits(), (std::vector<std::string>{ "Kč", "kW" }));
+		EXPECT_EQ(Settings::getDefaultUnit(), "Kč");
 	}
 
 private:
@@ -75,12 +76,53 @@ TEST_F(SettingsTest, SaveAndLoadRoundTrip)
 
 TEST_F(SettingsTest, LoadReadsAllValues)
 {
-	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"comma","valueMaxIntegerDigits":9,"valueMaxDecimals":3,"defaultUnits":["€","m³","Kč"]})"));
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"comma","valueMaxIntegerDigits":9,"valueMaxDecimals":3,"defaultUnits":["€","m³","Kč"],"defaultUnit":"m³"})"));
 	EXPECT_TRUE(Settings::load(getConfigPath()));
 	EXPECT_EQ(Settings::getItemValueSeparator(), mgeCore::DecimalSeparator::Comma);
 	EXPECT_EQ(Settings::getValueMaxIntegerDigits(), 9u);
 	EXPECT_EQ(Settings::getValueMaxDecimals(), 3u);
-	EXPECT_EQ(Settings::getDefaultUnits(), (std::vector<std::string>{ "€", "m³", "Kč" }));
+	EXPECT_EQ(Settings::getAvailableUnits(), (std::vector<std::string>{ "€", "m³", "Kč" }));
+	EXPECT_EQ(Settings::getDefaultUnit(), "m³");
+}
+
+TEST_F(SettingsTest, NoUnitAsDefaultIsSavedAsDash)
+{
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["Kč"],"defaultUnit":"-"})"));
+	EXPECT_TRUE(Settings::load(getConfigPath()));
+	EXPECT_TRUE(Settings::getDefaultUnit().empty());
+
+	ASSERT_TRUE(Settings::save(getConfigPath()));
+	EXPECT_NE(readConfigFile().find(R"("defaultUnit":"-")"), std::string::npos);
+	EXPECT_TRUE(Settings::load(getConfigPath()));
+	EXPECT_TRUE(Settings::getDefaultUnit().empty());
+}
+
+TEST_F(SettingsTest, DefaultUnitNotInUnitsFallsBackToSourceDefault)
+{
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["€","Kč"],"defaultUnit":"kW"})"));
+	EXPECT_FALSE(Settings::load(getConfigPath()));
+	EXPECT_EQ(Settings::getDefaultUnit(), "Kč");
+}
+
+TEST_F(SettingsTest, DefaultUnitNotInUnitsFallsBackToFirstUnitWithoutSourceDefault)
+{
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["€","m³"],"defaultUnit":"kW"})"));
+	EXPECT_FALSE(Settings::load(getConfigPath()));
+	EXPECT_EQ(Settings::getDefaultUnit(), "€");
+}
+
+TEST_F(SettingsTest, MissingDefaultUnitKeepsSourceDefaultWhenAvailable)
+{
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["kW","Kč"]})"));
+	EXPECT_FALSE(Settings::load(getConfigPath()));
+	EXPECT_EQ(Settings::getDefaultUnit(), "Kč");
+}
+
+TEST_F(SettingsTest, SourceDefaultUnitNotInLoadedUnitsFallsBackToFirstUnit)
+{
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["€","m³"]})"));
+	EXPECT_FALSE(Settings::load(getConfigPath()));
+	EXPECT_EQ(Settings::getDefaultUnit(), "€");
 }
 
 TEST_F(SettingsTest, LoadMissingFileKeepsDefaults)
@@ -110,7 +152,7 @@ TEST_F(SettingsTest, MissingKeyFallsBackToDefaultOthersAreKept)
 	EXPECT_EQ(Settings::getItemValueSeparator(), mgeCore::DecimalSeparator::Dot);
 	EXPECT_EQ(Settings::getValueMaxIntegerDigits(), 5u);
 	EXPECT_EQ(Settings::getValueMaxDecimals(), 1u);
-	EXPECT_EQ(Settings::getDefaultUnits(), (std::vector<std::string>{ "Kč", "kW" }));
+	EXPECT_EQ(Settings::getAvailableUnits(), (std::vector<std::string>{ "Kč", "kW" }));
 }
 
 TEST_F(SettingsTest, TooManyDigitsInTotalResetsDecimals)
@@ -123,9 +165,9 @@ TEST_F(SettingsTest, TooManyDigitsInTotalResetsDecimals)
 
 TEST_F(SettingsTest, BadUnitsAreDropped)
 {
-	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["Kč","",5,"Kč","kWh"]})"));
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["Kč","",5,"Kč","-","kWh"]})"));
 	EXPECT_FALSE(Settings::load(getConfigPath()));
-	EXPECT_EQ(Settings::getDefaultUnits(), (std::vector<std::string>{ "Kč", "kWh" }));
+	EXPECT_EQ(Settings::getAvailableUnits(), (std::vector<std::string>{ "Kč", "kWh" }));
 }
 
 TEST_F(SettingsTest, UnknownKeyNeedsRepair)
@@ -156,7 +198,7 @@ TEST_F(SettingsTest, LoadOrRepairRewritesDamagedFileKeepingValidValues)
 
 TEST_F(SettingsTest, LoadOrRepairLeavesValidFileUntouched)
 {
-	const std::string content = R"({"itemValueSeparator":"comma","valueMaxIntegerDigits":9,"valueMaxDecimals":3,"defaultUnits":["€"]})";
+	const std::string content = R"({"itemValueSeparator":"comma","valueMaxIntegerDigits":9,"valueMaxDecimals":3,"defaultUnits":["€"],"defaultUnit":"€"})";
 	ASSERT_TRUE(writeConfigFile(content));
 	Settings::loadOrRepair(getConfigPath());
 	EXPECT_EQ(readConfigFile(), content);

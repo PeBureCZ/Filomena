@@ -34,6 +34,10 @@ public:
 	[[nodiscard]] const std::string& getDescription() const { return m_description; }
 	void setDescription(const std::string& description);
 
+	/**unit shown after an item value ("Kč"), empty == no unit; only items have a unit*/
+	[[nodiscard]] const std::string& getUnit() const { return m_unit; }
+	void setUnit(const std::string& unit);
+
 	[[nodiscard]] ElementType getType() const noexcept { return m_type; }
 
 	[[nodiscard]] size_t size();
@@ -52,6 +56,7 @@ private:
 	std::string m_value;
 	std::string m_iconName; //empty == default icon
 	std::string m_description;
+	std::string m_unit; //empty == no unit
 	ElementType m_type = ElementType::Unknow;
 	std::optional<size_t> m_activeElement = std::nullopt;
 

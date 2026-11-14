@@ -18,6 +18,7 @@ BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
 	this->m_value = std::move(other.m_value);
 	this->m_iconName = std::move(other.m_iconName);
 	this->m_description = std::move(other.m_description);
+	this->m_unit = std::move(other.m_unit);
 	this->m_type = other.m_type;
 	this->m_activeElement = std::exchange(other.m_activeElement, std::nullopt);
 	this->m_elements = std::move(other.m_elements);
@@ -27,7 +28,7 @@ BudgetElement& BudgetElement::operator=(BudgetElement&& other) noexcept
 
 BudgetElement::BudgetElement(BudgetElement&& other) noexcept
 	: m_value(std::move(other.m_value)), m_iconName(std::move(other.m_iconName))
-	, m_description(std::move(other.m_description)), m_type(other.m_type)
+	, m_description(std::move(other.m_description)), m_unit(std::move(other.m_unit)), m_type(other.m_type)
 	, m_activeElement(std::exchange(other.m_activeElement, std::nullopt))
 	, m_elements(std::move(other.m_elements))
 {
@@ -38,6 +39,12 @@ void BudgetElement::setDescription(const std::string& description)
 {
 	_ASSERT(m_type == ElementType::Item || description.empty()); //only items have a description
 	m_description = description;
+}
+
+void BudgetElement::setUnit(const std::string& unit)
+{
+	_ASSERT(m_type == ElementType::Item || unit.empty()); //only items have a unit
+	m_unit = unit;
 }
 
 size_t BudgetElement::size()

@@ -8,6 +8,7 @@
 #include "MgeTextFrame.h"
 #include "Events.h"
 #include "MgeNumberValidator.h"
+#include "MgeMaxLengthValidator.h"
 #include "MgeRollMenu.h"
 #include "Settings.h"
 
@@ -33,6 +34,12 @@ namespace
 			completedText.clear();
 
 		return completedText;
+	}
+
+	/**text of a unit in the unit menu: empty unit -> "-"*/
+	[[nodiscard]] std::string toUnitMenuText(const std::string& unit)
+	{
+		return unit.empty() ? std::string(NO_UNIT_TEXT) : unit;
 	}
 }
 
@@ -89,11 +96,13 @@ void AddWindow::initialize() noexcept
 		m_descriptionFrame = createInputField(FPoint(static_cast<float>(fieldsX), fieldY),
 			ISize(nameX - MARGIN_PXLS - fieldsX, ICON_SIZE_PXLS), DESCRIPTION_TEXT_SIZE_PXLS, GuiAlign::MiddleLeft, m_initialDescription);
 		m_descriptionFrame->setPadding(5);
+		m_descriptionFrame->setValidator(mge::createMaxLengthValidator(DESCRIPTION_MAX_LENGTH));
 	}
 
 	createLabel(FPoint(static_cast<float>(nameX), labelY), getNameLabelText());
 	m_textFrame = createInputField(FPoint(static_cast<float>(nameX), fieldY), ISize(nameWidth, ICON_SIZE_PXLS),
 		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter, m_initialText);
+	m_textFrame->setValidator(mge::createMaxLengthValidator(NAME_MAX_LENGTH)); //item windows replace it by setValueNumberValidator()
 
 	if (hasUnit())
 	{
@@ -140,24 +149,33 @@ void AddWindow::createUnitMenu(const FPoint& position)
 {
 	using namespace AddWindowConstants;
 
-	const auto& units = Filomena::Settings::getDefaultUnits();
+	const auto& units = Filomena::Settings::getAvailableUnits();
 	_ASSERT(!units.empty()); //Settings never keep an empty list
 	if (units.empty())
 		return;
 
-	m_selectedUnit = units.front();
-	m_unitMenu = std::make_shared<MgeRollMenu>(position, ISize(UNIT_MENU_WIDTH_PXLS, ICON_SIZE_PXLS), m_selectedUnit);
+	//first row "-" = no unit (empty), then the units from Settings
+	std::vector<std::string> choices{ std::string() };
+	choices.insert(choices.end(), units.begin(), units.end());
+
+	//edited item: its own unit (set by setSelectedUnit(), may be empty), new item: the default unit
+	if (!m_selectedUnit_opt)
+		m_selectedUnit_opt = Filomena::Settings::getDefaultUnit();
+	const std::string selectedUnitText = toUnitMenuText(m_selectedUnit_opt.value());
+
+	m_unitMenu = std::make_shared<MgeRollMenu>(position, ISize(UNIT_MENU_WIDTH_PXLS, ICON_SIZE_PXLS), selectedUnitText);
 	m_unitMenu->setAutoClose(true);
 	m_windowBackground->addWidget(m_unitMenu); //the menu needs its self pointer before it creates its buttons
 
-	std::vector<std::pair<mge::Button, std::string>> buttons{ { m_unitMenu->getMainButton(), units.front() } };
-	for (size_t i = 0; i < units.size(); ++i)
+	std::vector<std::pair<mge::Button, std::string>> buttons{ { m_unitMenu->getMainButton(), selectedUnitText } };
+	for (size_t i = 0; i < choices.size(); ++i)
 	{
-		auto rollButton = m_unitMenu->addRollButton(units[i], [this, unit = units[i]]() { onUnitSelected(unit); });
-		//MgeRollMenu makes every row as high as the menu -> lower rows, so the opened menu stays inside the window
+		const std::string text = toUnitMenuText(choices[i]);
+		auto rollButton = m_unitMenu->addRollButton(text, [this, unit = choices[i]]() { onUnitSelected(unit); });
+		//MgeRollMenu makes every row as high as the menu -> lower rows
 		rollButton->setSize(ISize(UNIT_MENU_WIDTH_PXLS, UNIT_ROW_HEIGHT_PXLS));
 		rollButton->setRelativePosition(FPoint(0.f, static_cast<float>(ICON_SIZE_PXLS + UNIT_ROW_HEIGHT_PXLS * static_cast<int>(i))));
-		buttons.emplace_back(std::move(rollButton), units[i]);
+		buttons.emplace_back(std::move(rollButton), text);
 	}
 
 	//MgeRollMenu creates all its parts in the GUI layer, which is drawn under the window
@@ -182,8 +200,7 @@ void AddWindow::onUnitSelected(const std::string& unit)
 	if (!m_unitMenu)
 		return;
 
-	m_selectedUnit = unit;
-	m_unitMenu->setMainButtonText(unit);
+	setSelectedUnit(unit);
 	m_unitMenu->close();
 }
 
@@ -206,6 +223,13 @@ void AddWindow::setInitialValues(const std::string& text_utf8, const std::string
 	m_initialText = text_utf8;
 	m_iconName = iconName;
 	m_initialDescription = description_utf8;
+}
+
+void AddWindow::setSelectedUnit(const std::string& unit_utf8)
+{
+	m_selectedUnit_opt = unit_utf8;
+	if (m_unitMenu) //already shown -> keep the menu text in sync
+		m_unitMenu->setMainButtonText(toUnitMenuText(unit_utf8));
 }
 
 mge::Button AddWindow::createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment)
@@ -309,7 +333,7 @@ void AddItemWindow::initialize() noexcept
 
 void AddItemWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& description)
 {
-	sendEvent(AcceptItemNameEvent{ text, iconName, description });
+	sendEvent(AcceptItemNameEvent{ text, iconName, description, getSelectedUnit() });
 	clearFieldTexts(); //window stays open for the next item
 }
 

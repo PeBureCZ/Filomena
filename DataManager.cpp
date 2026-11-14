@@ -11,6 +11,7 @@ constexpr std::string_view SECTIONS = "sections";
 constexpr std::string_view CATEGORIES = "categories";
 constexpr std::string_view IMAGE = "img";
 constexpr std::string_view DESCRIPTION = "dscr";
+constexpr std::string_view UNIT = "unit";
 constexpr std::string_view ITEMS = "items";
 constexpr std::string_view VALUE = "val";
 constexpr std::string_view SECTION_INDEX = "secIndx";
@@ -202,10 +203,13 @@ void DataManager::loadItem(const mjs::JsonValue& itemData, BudgetElement& catego
 	auto description_opt = readString(itemData, DESCRIPTION);
 	if (description_opt)
 		item->setDescription(description_opt.value());
+	auto unit_opt = readString(itemData, UNIT);
+	if (unit_opt)
+		item->setUnit(unit_opt.value());
 
 #ifdef _DEBUG
 	for (const auto& [key, value] : itemData.asObject())
-		_ASSERT(key == VALUE || key == IMAGE || key == DESCRIPTION); //unhandled
+		_ASSERT(key == VALUE || key == IMAGE || key == DESCRIPTION || key == UNIT); //unhandled
 #endif
 
 	category.editElements().push_back(std::move(item));
@@ -301,6 +305,8 @@ mjs::JsonObject DataManager::buildCategory(const BudgetElement& category)
 			jsonItem.pushValue(IMAGE.data(), item->getIconName());
 		if (!item->getDescription().empty()) //missing key == empty description
 			jsonItem.pushValue(DESCRIPTION.data(), item->getDescription());
+		if (!item->getUnit().empty()) //missing key == no unit
+			jsonItem.pushValue(UNIT.data(), item->getUnit());
 		jsonItems.moveValue(jsonItem.move());
 	}
 

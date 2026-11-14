@@ -6,12 +6,14 @@
 
 #include "microJson.h"
 #include "DataManager.h"
+#include "Definitions.h"
 
 //keys and values are the config file format: never rename them
 constexpr std::string_view ITEM_VALUE_SEPARATOR = "itemValueSeparator";
 constexpr std::string_view VALUE_MAX_INTEGER_DIGITS = "valueMaxIntegerDigits";
 constexpr std::string_view VALUE_MAX_DECIMALS = "valueMaxDecimals";
-constexpr std::string_view DEFAULT_UNITS = "defaultUnits";
+constexpr std::string_view DEFAULT_UNITS = "defaultUnits"; //available units (the list)
+constexpr std::string_view DEFAULT_UNIT = "defaultUnit"; //preselected unit, NO_UNIT_TEXT ("-") == no unit
 
 constexpr std::string_view SEPARATOR_DOT = "dot";
 constexpr std::string_view SEPARATOR_COMMA = "comma";
@@ -92,9 +94,14 @@ namespace Filomena
 		return getInstance().m_valueMaxDecimals;
 	}
 
-	const std::vector<std::string>& Settings::getDefaultUnits() noexcept
+	const std::vector<std::string>& Settings::getAvailableUnits() noexcept
 	{
-		return getInstance().m_defaultUnits;
+		return getInstance().m_availableUnits;
+	}
+
+	const std::string& Settings::getDefaultUnit() noexcept
+	{
+		return getInstance().m_defaultUnit;
 	}
 
 	std::filesystem::path Settings::getConfigFilePath()
@@ -136,6 +143,7 @@ namespace Filomena
 		bool hasDecimals = false;
 		bool hasUnits = false;
 		std::optional<size_t> maxDecimals_opt;
+		std::optional<std::string> defaultUnit_opt; //checked against the units after the loop
 
 		for (const auto& [key, value] : root_opt->getObject())
 		{
@@ -163,8 +171,9 @@ namespace Filomena
 				std::vector<std::string> units;
 				for (const auto& unit : value.asArray())
 				{
-					//empty, duplicate or non-string entries are dropped
-					if (!unit.isString() || unit.asString().empty() || std::ranges::find(units, unit.asString()) != units.end())
+					//empty, reserved ("-" = no unit), duplicate or non-string entries are dropped
+					if (!unit.isString() || unit.asString().empty() || unit.asString() == NO_UNIT_TEXT
+						|| std::ranges::find(units, unit.asString()) != units.end())
 					{
 						isComplete = false;
 						continue;
@@ -173,7 +182,11 @@ namespace Filomena
 				}
 				hasUnits = !units.empty();
 				if (hasUnits)
-					settings.m_defaultUnits = std::move(units);
+					settings.m_availableUnits = std::move(units);
+			}
+			else if (key == DEFAULT_UNIT && value.isString())
+			{
+				defaultUnit_opt = (value.asString() == NO_UNIT_TEXT) ? std::string() : value.asString();
 			}
 			else
 			{
@@ -187,7 +200,16 @@ namespace Filomena
 		else
 			hasDecimals = false;
 
-		return isComplete && hasSeparator && hasIntegerDigits && hasDecimals && hasUnits;
+		//default unit after the units: it must be one of them (or no unit), otherwise the source default, if that is not one of them either, the first unit
+		const auto& units = settings.m_availableUnits;
+		auto isUsableUnit = [&units](const std::string& unit) { return unit.empty() || std::ranges::find(units, unit) != units.end(); };
+		bool hasDefaultUnit = defaultUnit_opt && isUsableUnit(defaultUnit_opt.value());
+		if (hasDefaultUnit)
+			settings.m_defaultUnit = defaultUnit_opt.value();
+		else if (!isUsableUnit(settings.m_defaultUnit))
+			settings.m_defaultUnit = units.front(); //source default is not in the loaded list
+
+		return isComplete && hasSeparator && hasIntegerDigits && hasDecimals && hasUnits && hasDefaultUnit;
 	}
 
 	bool Settings::save(const std::filesystem::path& path)
@@ -199,11 +221,12 @@ namespace Filomena
 		root.pushValue(VALUE_MAX_DECIMALS.data(), static_cast<int64_t>(settings.m_valueMaxDecimals));
 
 		mjs::JsonArray units;
-		for (const auto& unit : settings.m_defaultUnits)
+		for (const auto& unit : settings.m_availableUnits)
 			units.pushValue(unit);
 		_ASSERT(!units.getValues().empty()); //MicroJson 0.1.1 writes an empty array as invalid JSON
 		if (!units.getValues().empty())
 			root.moveArray(DEFAULT_UNITS.data(), units.move());
+		root.pushValue(DEFAULT_UNIT.data(), settings.m_defaultUnit.empty() ? std::string(NO_UNIT_TEXT) : settings.m_defaultUnit);
 
 		std::string content;
 		try

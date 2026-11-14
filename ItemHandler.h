@@ -34,19 +34,22 @@ private:
 	void onResize();
 	void makeLayout();
 
-	void createNewItem(const std::string& value, const std::string& iconName, const std::string& description);
+	void createNewItem(const std::string& value, const std::string& iconName, const std::string& description, const std::string& unit);
 	void clearAllItems();
 	void displayArrowButtons(bool visible);
 	void createAddItemWindow();
 	void onAcceptCreateItemEvent(const AcceptItemNameEvent& event);
 	void onItemButtonRmbClick(uintptr_t buttonId);
 	void setItemValues(const std::shared_ptr<BudgetElement>& category);
-	std::shared_ptr<ItemRow> createNewRow(const std::string& newItemName = "");
+	/**empty row, or a row with one (empty) item button; the button content is set by setItemValues()*/
+	std::shared_ptr<ItemRow> createNewRow(bool withItemButton);
 
 	void recalculateItemsValue();
 
 	[[nodiscard]] size_t getMaxItemsInRow() const;
 	[[nodiscard]] size_t getMaxRow() const;
+	/**height for item rows: the item sizer without the panel's top and bottom border*/
+	[[nodiscard]] int getItemAreaHeight() const;
 	[[nodiscard]] ISize getMaxItemSize() const;
 
 	void onUpArrowClick();

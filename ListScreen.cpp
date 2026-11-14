@@ -82,6 +82,7 @@ void ListScreen::onEditElement(const EditElementEvent& event)
 	element->setValue(event.m_value);
 	element->setIconName(event.m_iconName);
 	element->setDescription(event.m_description);
+	element->setUnit(event.m_unit);
 	m_hasUnsavedChanges = true;
 	updateAllHandlers();
 }

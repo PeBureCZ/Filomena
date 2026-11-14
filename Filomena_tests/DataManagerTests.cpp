@@ -254,6 +254,45 @@ TEST_F(DataManagerTest, EmptyDescriptionIsOmitted)
 	EXPECT_PRED_FORMAT2(::testing::IsNotSubstring, "\"dscr\"", readSaveFile());
 }
 
+TEST_F(DataManagerTest, SaveAndLoadKeepsItemUnit)
+{
+	auto listData = Filomena::getSafeListData();
+	ASSERT_NE(listData, nullptr);
+
+	listData->addSection("Home", "");
+	auto category = addCategory(*listData->editElements()[0], "Energy");
+	addItem(*category, "10")->setUnit("Kč");
+	addItem(*category, "3,5")->setUnit("kW");
+	addItem(*category, "7"); //no unit
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+	EXPECT_PRED_FORMAT2(::testing::IsSubstring, "\"unit\"", readSaveFile());
+	const auto loadedListData = DataManager::loadData(getSavePath());
+
+	ASSERT_NE(loadedListData, nullptr);
+	ASSERT_EQ(loadedListData->getElements().size(), 1);
+	ASSERT_EQ(loadedListData->getElements()[0]->getElements().size(), 1);
+	const auto& items = loadedListData->getElements()[0]->getElements()[0]->getElements();
+	ASSERT_EQ(items.size(), 3);
+	EXPECT_EQ(items[0]->getUnit(), "Kč");
+	EXPECT_EQ(items[1]->getUnit(), "kW");
+	EXPECT_TRUE(items[2]->getUnit().empty());
+}
+
+TEST_F(DataManagerTest, EmptyUnitIsOmitted)
+{
+	auto listData = Filomena::getSafeListData();
+	ASSERT_NE(listData, nullptr);
+
+	listData->addSection("Home", "");
+	auto category = addCategory(*listData->editElements()[0], "Food");
+	addItem(*category, "10");
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+
+	EXPECT_PRED_FORMAT2(::testing::IsNotSubstring, "\"unit\"", readSaveFile());
+}
+
 TEST_F(DataManagerTest, SaveCreatesMissingFolder)
 {
 	const auto savePath = getTestFolder() / "first" / "second" / "save.json";

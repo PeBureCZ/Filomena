@@ -5,20 +5,24 @@
 constexpr inline int MAX_SIZE = 7680;
 constexpr inline int TOP_BAR_HEIGHT = 70;
 
+constexpr inline int CATEGORY_BUTTON_MARGIN = 4;
+constexpr inline int SECTION_BUTTON_MARGIN = CATEGORY_BUTTON_MARGIN;
+constexpr inline int ITEM_BUTTON_MARGIN = SECTION_BUTTON_MARGIN;
+
 constexpr inline unsigned int CATEGORY_TEXT_SIZE_PXLS = 17;
 constexpr inline int CATEGORY_TEXT_PADDING_PXLS = 14; //above and below the text
 constexpr inline ISize CATEGORY_BUTTON_SIZE(230, static_cast<int>(CATEGORY_TEXT_SIZE_PXLS) + 2 * CATEGORY_TEXT_PADDING_PXLS); //== category_button.png
-constexpr inline int CATEGORY_BUTTON_MARGIN = 4;
 constexpr inline ISize CATEGORY_SIZE(CATEGORY_BUTTON_SIZE.width + 2 * CATEGORY_BUTTON_MARGIN, CATEGORY_BUTTON_SIZE.height + 2 * CATEGORY_BUTTON_MARGIN);
 
 constexpr inline unsigned int BORDER_WIDTH_PXLS = 2;
 
 constexpr inline const char* DEFAULT_ICON_NAME = "icon_cart";
+//shown for "no unit" in the unit menus (the item stores an empty unit); reserved, never a unit in Settings
+constexpr inline const char* NO_UNIT_TEXT = "-";
 //every styled button image <name>.png has a <name><HOVER_IMAGE_SUFFIX>.png pair (StyledButton)
 constexpr inline const char* HOVER_IMAGE_SUFFIX = "_hover";
 
 constexpr inline ISize SECTION_BUTTON_SIZE(150, 45);
-constexpr inline int SECTION_BUTTON_MARGIN = 4;
 constexpr inline ISize SECTION_SIZE(SECTION_BUTTON_SIZE.width + 2 * SECTION_BUTTON_MARGIN, SECTION_BUTTON_SIZE.height + 2 * SECTION_BUTTON_MARGIN);
 
 constexpr inline MgeColor WHITE_COLOR = MgeColor(255, 255, 255);
