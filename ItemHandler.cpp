@@ -328,7 +328,7 @@ void ItemHandler::recalculateItemsValue()
 		_ASSERT(item);
 		if (!item)
 			continue;
-		double value = mgeCore::fromStringToDouble(item->getValue(), settings::ITEM_VALUE_SEPARATOR);
+		double value = mgeCore::fromStringToDouble(item->getValue(), Filomena::Settings::getItemValueSeparator());
 		totalValue += value;
 	}
 	sumText->clear();

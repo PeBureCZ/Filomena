@@ -155,6 +155,7 @@
     <ClCompile Include="MainScreen.cpp" />
     <ClCompile Include="BudgetElement.cpp" />
     <ClCompile Include="SectionHandler.cpp" />
+    <ClCompile Include="Settings.cpp" />
     <ClCompile Include="SharedForHandlers.cpp" />
     <ClCompile Include="StyledButton.cpp" />
   </ItemGroup>

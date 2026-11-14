@@ -1,10 +1,14 @@
 #include "AddWindow.h"
 
+#include <vector>
+#include <utility>
+
 #include "StyledButton.h"
 #include "Definitions.h"
 #include "MgeTextFrame.h"
 #include "Events.h"
 #include "MgeNumberValidator.h"
+#include "MgeRollMenu.h"
 #include "Settings.h"
 
 constexpr MgeColor INPUT_COLOR = MgeColor(240, 240, 240);
@@ -71,8 +75,10 @@ void AddWindow::initialize() noexcept
 	const float labelY = static_cast<float>(HEADER_HEIGHT_PXLS + MARGIN_PXLS);
 	const float fieldY = labelY + LABEL_HEIGHT_PXLS;
 	const int fieldsX = MARGIN_PXLS + ICON_SIZE_PXLS + MARGIN_PXLS;
-	const int nameWidth = (hasDescription()) ? ITEM_VALUE_WIDTH_PXLS : size.width - fieldsX - MARGIN_PXLS;
-	const int nameX = size.width - MARGIN_PXLS - nameWidth;
+	const int unitX = size.width - MARGIN_PXLS - UNIT_MENU_WIDTH_PXLS;
+	const int nameRight = (hasUnit()) ? unitX - MARGIN_PXLS : size.width - MARGIN_PXLS;
+	const int nameWidth = (hasDescription()) ? ITEM_VALUE_WIDTH_PXLS : nameRight - fieldsX;
+	const int nameX = nameRight - nameWidth;
 
 	createLabel(FPoint(static_cast<float>(MARGIN_PXLS), labelY), L"Ikona");
 	createIconButton(FPoint(static_cast<float>(MARGIN_PXLS), fieldY));
@@ -88,6 +94,12 @@ void AddWindow::initialize() noexcept
 	createLabel(FPoint(static_cast<float>(nameX), labelY), getNameLabelText());
 	m_textFrame = createInputField(FPoint(static_cast<float>(nameX), fieldY), ISize(nameWidth, ICON_SIZE_PXLS),
 		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter, m_initialText);
+
+	if (hasUnit())
+	{
+		createLabel(FPoint(static_cast<float>(unitX), labelY), L"Jednotka");
+		createUnitMenu(FPoint(static_cast<float>(unitX), fieldY));
+	}
 
 	m_textFrame->requestFocus(); //user can type immediately (no extra click needed)
 
@@ -122,6 +134,57 @@ void AddWindow::createIconButton(const FPoint& position)
 	m_iconButton->setHoveredColor(mouseOverColor);
 	//todo: icon selection - only the default icon exists now
 	m_windowBackground->addWidget(m_iconButton);
+}
+
+void AddWindow::createUnitMenu(const FPoint& position)
+{
+	using namespace AddWindowConstants;
+
+	const auto& units = Filomena::Settings::getDefaultUnits();
+	_ASSERT(!units.empty()); //Settings never keep an empty list
+	if (units.empty())
+		return;
+
+	m_selectedUnit = units.front();
+	m_unitMenu = std::make_shared<MgeRollMenu>(position, ISize(UNIT_MENU_WIDTH_PXLS, ICON_SIZE_PXLS), m_selectedUnit);
+	m_unitMenu->setAutoClose(true);
+	m_windowBackground->addWidget(m_unitMenu); //the menu needs its self pointer before it creates its buttons
+
+	std::vector<std::pair<mge::Button, std::string>> buttons{ { m_unitMenu->getMainButton(), units.front() } };
+	for (size_t i = 0; i < units.size(); ++i)
+	{
+		auto rollButton = m_unitMenu->addRollButton(units[i], [this, unit = units[i]]() { onUnitSelected(unit); });
+		//MgeRollMenu makes every row as high as the menu -> lower rows, so the opened menu stays inside the window
+		rollButton->setSize(ISize(UNIT_MENU_WIDTH_PXLS, UNIT_ROW_HEIGHT_PXLS));
+		rollButton->setRelativePosition(FPoint(0.f, static_cast<float>(ICON_SIZE_PXLS + UNIT_ROW_HEIGHT_PXLS * static_cast<int>(i))));
+		buttons.emplace_back(std::move(rollButton), units[i]);
+	}
+
+	//MgeRollMenu creates all its parts in the GUI layer, which is drawn under the window
+	m_unitMenu->setLayerToAll(GraphicItemLayer::WINDOW_LAYER);
+	for (const auto& [button, unit] : buttons)
+	{
+		_ASSERT(button);
+		if (!button)
+			continue;
+		//opened rows overlap the accept button: draw (and hit-test) them above it, still under their own text
+		if (auto graphic = button->getGraphicComponent())
+			graphic->setZPosition(mgeCore::getDefaultZPosition() + UNIT_MENU_Z_OFFSET, GraphicType::BASIC_GRAPHIC_INDEX);
+		//button text is not a frame (setLayerToAll skips it): re-created in the button's current layer
+		button->setButtonText(unit, UNIT_TEXT_SIZE_PXLS, GuiAlign::MiddleCenter);
+		button->setButtonColors(INPUT_COLOR, INPUT_UNDER_EDIT_COLOR, INPUT_COLOR, INPUT_UNDER_EDIT_COLOR, INPUT_UNDER_EDIT_COLOR);
+	}
+}
+
+void AddWindow::onUnitSelected(const std::string& unit)
+{
+	_ASSERT(m_unitMenu);
+	if (!m_unitMenu)
+		return;
+
+	m_selectedUnit = unit;
+	m_unitMenu->setMainButtonText(unit);
+	m_unitMenu->close();
 }
 
 std::shared_ptr<MgeTextFrame> AddWindow::createInputField(const FPoint& position, const ISize& size, unsigned int textSize_pxls,
@@ -163,9 +226,9 @@ void AddWindow::setValueNumberValidator()
 	if (m_textFrame)
 	{
 		NumberValidatorSettings validatorSettings;
-		validatorSettings.m_separator = settings::ITEM_VALUE_SEPARATOR;
-		validatorSettings.m_maxIntegerDigits = settings::VALUE_MAX_INTEGER_DIGITS;
-		validatorSettings.m_maxDecimals = settings::VALUE_MAX_DECIMALS;
+		validatorSettings.m_separator = Filomena::Settings::getItemValueSeparator();
+		validatorSettings.m_maxIntegerDigits = Filomena::Settings::getValueMaxIntegerDigits();
+		validatorSettings.m_maxDecimals = Filomena::Settings::getValueMaxDecimals();
 		validatorSettings.m_allowNegative = true;
 		m_textFrame->setValidator(mge::createNumberValidator(validatorSettings));
 	}

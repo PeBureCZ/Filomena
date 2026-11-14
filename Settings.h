@@ -1,11 +1,54 @@
 #pragma once
 
+#include <memory>
+#include <string>
+#include <vector>
+#include <filesystem>
+
 #include "GlobalFunctions.h"
 
-//application settings - fixed values for now, later loaded / saved as app settings
-namespace settings
+namespace Filomena
 {
-	constexpr mgeCore::DecimalSeparator ITEM_VALUE_SEPARATOR = mgeCore::DecimalSeparator::DotAndComma;
-	constexpr size_t VALUE_MAX_INTEGER_DIGITS = 7;
-	constexpr size_t VALUE_MAX_DECIMALS = 2;
+	/**application settings (singleton), saved in "<exe>\config.json"; every missing or invalid value falls back to its default below*/
+	class Settings
+	{
+		/**passkey: only Settings can create an instance, std::make_unique still can call the public constructor*/
+		struct ConstructorKey
+		{
+			explicit ConstructorKey() = default;
+		};
+
+	public:
+		explicit Settings(ConstructorKey) {} //public constructor preserve singleton due to private ConstructorKey (no dynamic 'new' used)
+		Settings(const Settings&) = delete;
+		Settings(Settings&&) = delete;
+		Settings& operator=(const Settings&) = delete;
+		Settings& operator=(Settings&&) = delete;
+
+		[[nodiscard]] static mgeCore::DecimalSeparator getItemValueSeparator() noexcept;
+		[[nodiscard]] static size_t getValueMaxIntegerDigits() noexcept;
+		[[nodiscard]] static size_t getValueMaxDecimals() noexcept;
+		/**units offered for a new item, never empty*/
+		[[nodiscard]] static const std::vector<std::string>& getDefaultUnits() noexcept;
+
+		[[nodiscard]] static std::filesystem::path getConfigFilePath();
+		/**app start: loads the file, writes it back (with defaults) when it is missing or needed a repair*/
+		static void loadOrRepair(const std::filesystem::path& path);
+		/**resets everything to defaults first; false when the file is missing or had to be repaired (some value replaced by its default)*/
+		[[nodiscard]] static bool load(const std::filesystem::path& path);
+		/**creates the parent folder if needed; the old file stays untouched when saving fails*/
+		[[nodiscard]] static bool save(const std::filesystem::path& path);
+		/**re-creates the instance -> references from getDefaultUnits() taken before are invalid*/
+		static void resetToDefaults();
+
+	private:
+		/**owner of the single instance, created on the first call*/
+		[[nodiscard]] static std::unique_ptr<Settings>& getInstanceHolder() noexcept;
+		[[nodiscard]] static Settings& getInstance() noexcept;
+
+		mgeCore::DecimalSeparator m_itemValueSeparator = mgeCore::DecimalSeparator::DotAndComma;
+		size_t m_valueMaxIntegerDigits = 7;
+		size_t m_valueMaxDecimals = 2;
+		std::vector<std::string> m_defaultUnits = { "Kč", "kW" };
+	};
 }

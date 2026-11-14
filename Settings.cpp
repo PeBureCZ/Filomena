@@ -1,0 +1,228 @@
+#include "Settings.h"
+
+#include <string_view>
+#include <optional>
+#include <algorithm>
+
+#include "microJson.h"
+#include "DataManager.h"
+
+//keys and values are the config file format: never rename them
+constexpr std::string_view ITEM_VALUE_SEPARATOR = "itemValueSeparator";
+constexpr std::string_view VALUE_MAX_INTEGER_DIGITS = "valueMaxIntegerDigits";
+constexpr std::string_view VALUE_MAX_DECIMALS = "valueMaxDecimals";
+constexpr std::string_view DEFAULT_UNITS = "defaultUnits";
+
+constexpr std::string_view SEPARATOR_DOT = "dot";
+constexpr std::string_view SEPARATOR_COMMA = "comma";
+constexpr std::string_view SEPARATOR_DOT_AND_COMMA = "dotAndComma";
+
+constexpr std::wstring_view CONFIG_FILE_NAME = L"config.json";
+
+//a double keeps 15 significant digits -> integer digits + decimals must fit into them
+constexpr size_t MAX_VALUE_DIGITS = 15;
+
+namespace
+{
+	[[nodiscard]] std::optional<mgeCore::DecimalSeparator> toSeparator(std::string_view text) noexcept
+	{
+		if (text == SEPARATOR_DOT)
+			return mgeCore::DecimalSeparator::Dot;
+		if (text == SEPARATOR_COMMA)
+			return mgeCore::DecimalSeparator::Comma;
+		if (text == SEPARATOR_DOT_AND_COMMA)
+			return mgeCore::DecimalSeparator::DotAndComma;
+		return std::nullopt;
+	}
+
+	[[nodiscard]] std::string_view fromSeparator(mgeCore::DecimalSeparator separator) noexcept
+	{
+		switch (separator)
+		{
+		case mgeCore::DecimalSeparator::Dot:
+			return SEPARATOR_DOT;
+		case mgeCore::DecimalSeparator::Comma:
+			return SEPARATOR_COMMA;
+		case mgeCore::DecimalSeparator::DotAndComma:
+			return SEPARATOR_DOT_AND_COMMA;
+		}
+		_ASSERT(false); //unhandled
+		return SEPARATOR_DOT_AND_COMMA;
+	}
+
+	/**non-negative integer within <minValue, maxValue>, otherwise nullopt*/
+	[[nodiscard]] std::optional<size_t> readCount(const mjs::JsonValue& value, size_t minValue, size_t maxValue)
+	{
+		if (!value.isInt())
+			return std::nullopt;
+		int64_t number = value.asInt();
+		if (number < static_cast<int64_t>(minValue) || number > static_cast<int64_t>(maxValue))
+			return std::nullopt;
+		return static_cast<size_t>(number);
+	}
+}
+
+namespace Filomena
+{
+	std::unique_ptr<Settings>& Settings::getInstanceHolder() noexcept
+	{
+		static std::unique_ptr<Settings> settings = std::make_unique<Settings>(ConstructorKey{});
+		return settings;
+	}
+
+	Settings& Settings::getInstance() noexcept
+	{
+		auto& settings = getInstanceHolder();
+		_ASSERT(settings); //resetToDefaults() always creates a new one
+		return *settings;
+	}
+
+	mgeCore::DecimalSeparator Settings::getItemValueSeparator() noexcept
+	{
+		return getInstance().m_itemValueSeparator;
+	}
+
+	size_t Settings::getValueMaxIntegerDigits() noexcept
+	{
+		return getInstance().m_valueMaxIntegerDigits;
+	}
+
+	size_t Settings::getValueMaxDecimals() noexcept
+	{
+		return getInstance().m_valueMaxDecimals;
+	}
+
+	const std::vector<std::string>& Settings::getDefaultUnits() noexcept
+	{
+		return getInstance().m_defaultUnits;
+	}
+
+	std::filesystem::path Settings::getConfigFilePath()
+	{
+		return mgeCore::getExecutableLocation() / CONFIG_FILE_NAME;
+	}
+
+	void Settings::resetToDefaults()
+	{
+		getInstanceHolder() = std::make_unique<Settings>(ConstructorKey{}); //defaults = member initializers
+	}
+
+	void Settings::loadOrRepair(const std::filesystem::path& path)
+	{
+		if (load(path))
+			return;
+
+		//missing / damaged file -> write the values in use (loaded + defaults) back
+		bool isSaved = save(path);
+		_ASSERT(isSaved); //the app still runs with the values in memory
+	}
+
+	bool Settings::load(const std::filesystem::path& path)
+	{
+		resetToDefaults();
+
+		std::error_code errorCode;
+		if (!std::filesystem::exists(path, errorCode))
+			return false; //first start -> defaults
+
+		auto root_opt = mjs::JsonParser::parse(path.wstring());
+		if (!root_opt)
+			return false; //unreadable file -> defaults
+
+		auto& settings = getInstance();
+		bool isComplete = true;
+		bool hasSeparator = false;
+		bool hasIntegerDigits = false;
+		bool hasDecimals = false;
+		bool hasUnits = false;
+		std::optional<size_t> maxDecimals_opt;
+
+		for (const auto& [key, value] : root_opt->getObject())
+		{
+			if (key == ITEM_VALUE_SEPARATOR)
+			{
+				auto separator_opt = value.isString() ? toSeparator(value.asString()) : std::nullopt;
+				hasSeparator = separator_opt.has_value();
+				if (separator_opt)
+					settings.m_itemValueSeparator = separator_opt.value();
+			}
+			else if (key == VALUE_MAX_INTEGER_DIGITS)
+			{
+				auto digits_opt = readCount(value, 1, MAX_VALUE_DIGITS);
+				hasIntegerDigits = digits_opt.has_value();
+				if (digits_opt)
+					settings.m_valueMaxIntegerDigits = digits_opt.value();
+			}
+			else if (key == VALUE_MAX_DECIMALS)
+			{
+				maxDecimals_opt = readCount(value, 0, MAX_VALUE_DIGITS - 1);
+				hasDecimals = maxDecimals_opt.has_value();
+			}
+			else if (key == DEFAULT_UNITS && value.isArray())
+			{
+				std::vector<std::string> units;
+				for (const auto& unit : value.asArray())
+				{
+					//empty, duplicate or non-string entries are dropped
+					if (!unit.isString() || unit.asString().empty() || std::ranges::find(units, unit.asString()) != units.end())
+					{
+						isComplete = false;
+						continue;
+					}
+					units.push_back(unit.asString());
+				}
+				hasUnits = !units.empty();
+				if (hasUnits)
+					settings.m_defaultUnits = std::move(units);
+			}
+			else
+			{
+				isComplete = false; //unknown key or wrong type -> dropped on the next save
+			}
+		}
+
+		//decimals after the integer digits: their limit depends on them
+		if (maxDecimals_opt && settings.m_valueMaxIntegerDigits + maxDecimals_opt.value() <= MAX_VALUE_DIGITS)
+			settings.m_valueMaxDecimals = maxDecimals_opt.value();
+		else
+			hasDecimals = false;
+
+		return isComplete && hasSeparator && hasIntegerDigits && hasDecimals && hasUnits;
+	}
+
+	bool Settings::save(const std::filesystem::path& path)
+	{
+		const auto& settings = getInstance();
+		mjs::JsonObject root;
+		root.pushValue(ITEM_VALUE_SEPARATOR.data(), std::string(fromSeparator(settings.m_itemValueSeparator)));
+		root.pushValue(VALUE_MAX_INTEGER_DIGITS.data(), static_cast<int64_t>(settings.m_valueMaxIntegerDigits));
+		root.pushValue(VALUE_MAX_DECIMALS.data(), static_cast<int64_t>(settings.m_valueMaxDecimals));
+
+		mjs::JsonArray units;
+		for (const auto& unit : settings.m_defaultUnits)
+			units.pushValue(unit);
+		_ASSERT(!units.getValues().empty()); //MicroJson 0.1.1 writes an empty array as invalid JSON
+		if (!units.getValues().empty())
+			root.moveArray(DEFAULT_UNITS.data(), units.move());
+
+		std::string content;
+		try
+		{
+			content = root.serialize();
+		}
+		catch (const std::exception&)
+		{
+			_ASSERT(false); //out of memory -> keep the old file
+			return false;
+		}
+
+		//never replace a good file with one that can't be loaded back
+		if (!mjs::JsonParser::parse(content))
+		{
+			_ASSERT(false);
+			return false;
+		}
+
+		return DataManager::writeFileAtomically(path, content);
+	}
+}

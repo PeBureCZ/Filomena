@@ -30,6 +30,12 @@
     <ClCompile Include="..\DataManager.cpp">
       <Filter>Tested sources</Filter>
     </ClCompile>
+    <ClCompile Include="SettingsTests.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Settings.cpp">
+      <Filter>Tested sources</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\BudgetElement.h">
@@ -39,6 +45,9 @@
       <Filter>Tested sources</Filter>
     </ClInclude>
     <ClInclude Include="..\DataManager.h">
+      <Filter>Tested sources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Settings.h">
       <Filter>Tested sources</Filter>
     </ClInclude>
   </ItemGroup>

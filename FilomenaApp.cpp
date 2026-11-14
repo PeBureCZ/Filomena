@@ -7,11 +7,13 @@
 #include "MainScreen.h"
 #include "ListScreen.h"
 #include "Events.h"
+#include "Settings.h"
 
 FilomenaApp::FilomenaApp()
 	: BaseApp(false /*fullscreen*/, L"Filoména")
 {
 	MgeImage::setDefaultImageFolder(mgeCore::getExecutableLocation() / L"images");
+	Filomena::Settings::loadOrRepair(Filomena::Settings::getConfigFilePath()); //before any screen reads a setting
 
 	bindEvent<OpenListScreenEvent>([this](const OpenListScreenEvent&) { CreateListScreen(); });
 	bindEvent<OpenMainScreenEvent>([this](const OpenMainScreenEvent&) { CreateMainScreen(); });

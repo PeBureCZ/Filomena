@@ -65,6 +65,9 @@
     <ClCompile Include="StyledButton.cpp">
       <Filter>Handlers</Filter>
     </ClCompile>
+    <ClCompile Include="Settings.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">

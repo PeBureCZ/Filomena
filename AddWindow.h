@@ -13,6 +13,12 @@ namespace AddWindowConstants
     constexpr int MARGIN_PXLS = 10;
     constexpr int ICON_SIZE_PXLS = 60;
     constexpr int ITEM_VALUE_WIDTH_PXLS = 180;
+    constexpr int UNIT_MENU_WIDTH_PXLS = 90;
+    constexpr int UNIT_ROW_HEIGHT_PXLS = 30; //one unit in the opened roll menu (main button is ICON_SIZE_PXLS high like the other fields)
+    constexpr unsigned int UNIT_TEXT_SIZE_PXLS = 20;
+    //added to the default z: above other window widgets (accept button), below button texts (mgeCore::ZPositionAdditionMode::Text = +100)
+    constexpr int64_t UNIT_MENU_Z_OFFSET = 50;
+    constexpr int ADD_ITEM_WIN_WIDTH_PXLS = ITEM_WIN_WIDTH_PXLS + UNIT_MENU_WIDTH_PXLS + MARGIN_PXLS;
     constexpr unsigned int INPUT_TEXT_SIZE_PXLS = 38;
     constexpr unsigned int DESCRIPTION_TEXT_SIZE_PXLS = 20;
     constexpr unsigned int LABEL_TEXT_SIZE_PXLS = 14;
@@ -20,6 +26,7 @@ namespace AddWindowConstants
 
 class MgeTextFrame;
 class MgeButton;
+class MgeRollMenu;
 
 class AddWindow : public MgeWindow
 {
@@ -36,6 +43,8 @@ protected:
     [[nodiscard]] virtual std::wstring getNameLabelText() const;
     //only items have a description
     [[nodiscard]] virtual bool hasDescription() const noexcept { return false; }
+    /**unit roll menu right of the value (units from Filomena::Settings)*/
+    [[nodiscard]] virtual bool hasUnit() const noexcept { return false; }
 
     void clearFieldTexts();
     /**prefills the input fields and the icon, must be called before initialize()*/
@@ -49,6 +58,8 @@ private:
     std::shared_ptr<MgeTextFrame> m_textFrame;
     std::shared_ptr<MgeTextFrame> m_descriptionFrame;
     std::shared_ptr<MgeButton> m_iconButton;
+    std::shared_ptr<MgeRollMenu> m_unitMenu;
+    std::string m_selectedUnit; //shown in the unit menu, not sent with the item yet
     mge::Frame m_windowBackground;
     std::string m_iconName;
     std::string m_initialText;
@@ -56,6 +67,9 @@ private:
 
     void createLabel(const FPoint& position, const std::wstring& text);
     void createIconButton(const FPoint& position);
+    void createUnitMenu(const FPoint& position);
+    /**shows the unit in the menu's main button and closes the menu*/
+    void onUnitSelected(const std::string& unit);
     [[nodiscard]] std::shared_ptr<MgeTextFrame> createInputField(const FPoint& position, const ISize& size, unsigned int textSize_pxls,
         GuiAlign textAlign, const std::string& initialText_utf8);
 
@@ -87,7 +101,7 @@ protected:
 class AddItemWindow : public AddWindow
 {
 public:
-    AddItemWindow(const ISize& size = ISize(AddWindowConstants::ITEM_WIN_WIDTH_PXLS, AddWindowConstants::WIN_HEIGHT_PXLS));
+    AddItemWindow(const ISize& size = ISize(AddWindowConstants::ADD_ITEM_WIN_WIDTH_PXLS, AddWindowConstants::WIN_HEIGHT_PXLS));
     void initialize() noexcept override;
 
 protected:
@@ -95,4 +109,5 @@ protected:
     [[nodiscard]] std::wstring getHeaderText() const override;
     [[nodiscard]] std::wstring getNameLabelText() const override;
     [[nodiscard]] bool hasDescription() const noexcept override { return true; }
+    [[nodiscard]] bool hasUnit() const noexcept override { return true; }
 };
