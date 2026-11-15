@@ -76,6 +76,11 @@ bool EditWindow::hasUnit() const noexcept
 	return m_type == BudgetElement::ElementType::Item;
 }
 
+bool EditWindow::canChangeIcon() const noexcept
+{
+	return m_type == BudgetElement::ElementType::Item; //sections / categories: not supported yet
+}
+
 ISize EditWindow::getWindowSize(const std::shared_ptr<BudgetElement>& element) noexcept
 {
 	using namespace AddWindowConstants;

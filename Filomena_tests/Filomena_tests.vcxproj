@@ -97,16 +97,19 @@
     <ClCompile Include="ListDataTests.cpp" />
     <ClCompile Include="DataManagerTests.cpp" />
     <ClCompile Include="SettingsTests.cpp" />
+    <ClCompile Include="IconFilesTests.cpp" />
     <!-- Filomena sources under test (compiled into the test exe, main.cpp is never added) -->
     <ClCompile Include="..\BudgetElement.cpp" />
     <ClCompile Include="..\ListData.cpp" />
     <ClCompile Include="..\DataManager.cpp" />
     <ClCompile Include="..\Settings.cpp" />
+    <ClCompile Include="..\IconFiles.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\BudgetElement.h" />
     <ClInclude Include="..\ListData.h" />
     <ClInclude Include="..\DataManager.h" />
+    <ClInclude Include="..\IconFiles.h" />
     <ClInclude Include="..\Settings.h" />
   </ItemGroup>
   <ItemGroup>

@@ -27,6 +27,22 @@ namespace filomena
 		return MgeImage::loadTexture(path.wstring(), layer);
 	}
 
+	mge::Button createIconButton(const std::string& iconName, GraphicItemLayer layer, const FPoint& position)
+	{
+		MgeImage iconImage = loadIconImage(iconName, layer);
+		_ASSERT(iconImage.getSize() == ICON_IMAGE_SIZE);
+		const TextureId iconTexture = iconImage.getTextureID();
+		auto button = mge::createButton(position, std::move(iconImage), iconTexture, iconTexture, iconTexture, iconTexture, layer);
+
+		MgeColor color = DEF_GRAY_COLOR;
+		MgeColor hoveredColor = DEF_BLUE_COLOR;
+		if (iconName.empty())
+			color.a = hoveredColor.a = DEFAULT_ICON_BUTTON_ALPHA;
+		button->setColor(color);
+		button->setHoveredColor(hoveredColor);
+		return button;
+	}
+
 	mge::Frame createButtonFrame(const mge::Button& button, const ISize& frameSize, const FPoint& position)
 	{
 		_ASSERT(button);

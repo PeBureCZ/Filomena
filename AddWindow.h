@@ -1,6 +1,8 @@
 #pragma once
 #include "MgeWindow.h"
 
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <optional>
 
@@ -31,6 +33,8 @@ namespace AddWindowConstants
 class MgeTextFrame;
 class MgeButton;
 class MgeRollMenu;
+class SelectIconWindow;
+struct CloseMgeWindowEvent;
 
 class AddWindow : public MgeWindow
 {
@@ -49,6 +53,8 @@ protected:
     [[nodiscard]] virtual bool hasDescription() const noexcept { return false; }
     /**unit roll menu right of the value (units from Filomena::Settings)*/
     [[nodiscard]] virtual bool hasUnit() const noexcept { return false; }
+	/**an icon picked in SelectIconWindow replaces the icon (items only for now); otherwise the picker only closes*/
+	[[nodiscard]] virtual bool canChangeIcon() const noexcept { return false; }
 
     void clearFieldTexts();
     /**prefills the input fields and the icon, must be called before initialize()*/
@@ -67,6 +73,9 @@ private:
     std::shared_ptr<MgeTextFrame> m_descriptionFrame;
     std::shared_ptr<MgeButton> m_iconButton;
     std::shared_ptr<MgeRollMenu> m_unitMenu;
+	std::weak_ptr<SelectIconWindow> m_selectIconWindow;
+	uintptr_t m_selectIconWindowId = 0; //0 == no picker opened yet
+	FPoint m_iconButtonPosition;
     std::optional<std::string> m_selectedUnit_opt; //nullopt == not chosen yet (unit menu starts with Settings::getDefaultUnit()), empty == no unit
     mge::Frame m_windowBackground;
     std::string m_iconName;
@@ -74,7 +83,12 @@ private:
     std::string m_initialDescription;
 
     void createLabel(const FPoint& position, const std::wstring& text);
-    void createIconButton(const FPoint& position);
+    void createIconButton();
+	/**replaces the icon (empty == default icon) and its button*/
+	void setIcon(const std::string& iconName);
+	/**hides this window while the picker is open (its texts / unit menu have a higher z than the picker)*/
+	void openSelectIconWindow();
+	void onWindowClosed(const CloseMgeWindowEvent& event);
     void createUnitMenu(const FPoint& position);
     /**shows the unit in the menu's main button and closes the menu*/
     void onUnitSelected(const std::string& unit);
@@ -118,4 +132,5 @@ protected:
     [[nodiscard]] std::wstring getNameLabelText() const override;
     [[nodiscard]] bool hasDescription() const noexcept override { return true; }
     [[nodiscard]] bool hasUnit() const noexcept override { return true; }
+	[[nodiscard]] bool canChangeIcon() const noexcept override { return true; }
 };

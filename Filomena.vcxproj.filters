@@ -68,6 +68,12 @@
     <ClCompile Include="Settings.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClCompile Include="SelectIconWindow.cpp">
+      <Filter>Gui</Filter>
+    </ClCompile>
+    <ClCompile Include="IconFiles.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FilomenaApp.h">
@@ -111,6 +117,12 @@
     </ClInclude>
     <ClInclude Include="ItemRow.h">
       <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="SelectIconWindow.h">
+      <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="IconFiles.h">
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="ListData.h">
       <Filter>Main</Filter>

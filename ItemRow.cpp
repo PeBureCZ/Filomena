@@ -21,8 +21,8 @@ namespace
 	constexpr int ICON_SIZE_PXLS = 33;
 	static_assert((ICON_SLOT_WIDTH_PXLS - ICON_SIZE_PXLS) % 2 == 0); //icon centered on whole pixels
 	constexpr int ICON_IMAGE_SIZE_PXLS = 60; //size of the icon images
-	constexpr unsigned char ICON_ALPHA = 100;
-	constexpr unsigned char DEFAULT_ICON_ALPHA = 80; //item without an own icon: 20 % less than ICON_ALPHA
+	constexpr unsigned char ICON_ALPHA = 255; //an own (picked) icon is fully opaque
+	constexpr unsigned char DEFAULT_ICON_ALPHA = 80; //item without an own icon: semi-transparent default icon
 	constexpr int64_t ICON_Z_OFFSET = 50; //above the button image, below the texts (mgeCore::ZPositionAdditionMode::Text = +100)
 
 	constexpr unsigned int VALUE_TEXT_SIZE_PXLS = 17; //main information of the item

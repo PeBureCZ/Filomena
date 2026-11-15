@@ -20,6 +20,8 @@ constexpr inline unsigned int BORDER_WIDTH_PXLS = 2;
 constexpr inline const wchar_t* GUI_IMAGE_FOLDER = L"Gui";
 constexpr inline const wchar_t* ICON_IMAGE_FOLDER = L"Icons";
 constexpr inline const char* DEFAULT_ICON_NAME = "icon_cart";
+constexpr inline ISize ICON_IMAGE_SIZE(60, 60); //every icon in <exe>\Icons (other sizes are not offered in SelectIconWindow)
+constexpr inline unsigned char DEFAULT_ICON_BUTTON_ALPHA = 100; //default icon on an icon button (filomena::createIconButton)
 //shown for "no unit" in the unit menus (the item stores an empty unit); reserved, never a unit in Settings
 constexpr inline const char* NO_UNIT_TEXT = "-";
 //every styled button image <name>.png has a <name><HOVER_IMAGE_SUFFIX>.png pair (StyledButton)

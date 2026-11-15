@@ -11,11 +11,12 @@
 #include "MgeMaxLengthValidator.h"
 #include "MgeRollMenu.h"
 #include "Settings.h"
+#include "SelectIconWindow.h"
+#include "GlobalEvents.h"
 
 constexpr MgeColor INPUT_COLOR = MgeColor(240, 240, 240);
 constexpr MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);
 constexpr MgeColor LABEL_COLOR = MgeColor(120, 120, 120);
-constexpr unsigned char DEFAULT_ICON_ALPHA = 100;
 
 constexpr int HEADER_HEIGHT_PXLS = 30;
 constexpr int LABEL_HEIGHT_PXLS = 20;
@@ -47,6 +48,7 @@ AddWindow::AddWindow(const ISize& size)
 	: MgeWindow(FPoint(200, 200), size)
 {
 	bindEvent<KeyPressEvent>([this](const KeyPressEvent& event) { onKeyClick(event); });
+	bindEvent<CloseMgeWindowEvent>([this](const CloseMgeWindowEvent& event) { onWindowClosed(event); });
 }
 
 void AddWindow::initialize() noexcept
@@ -88,7 +90,8 @@ void AddWindow::initialize() noexcept
 	const int nameX = nameRight - nameWidth;
 
 	createLabel(FPoint(static_cast<float>(MARGIN_PXLS), labelY), L"Ikona");
-	createIconButton(FPoint(static_cast<float>(MARGIN_PXLS), fieldY));
+	m_iconButtonPosition = FPoint(static_cast<float>(MARGIN_PXLS), fieldY);
+	createIconButton();
 
 	if (hasDescription())
 	{
@@ -127,22 +130,68 @@ void AddWindow::createLabel(const FPoint& position, const std::wstring& text)
 	m_windowBackground->addWidget(label);
 }
 
-void AddWindow::createIconButton(const FPoint& position)
+void AddWindow::createIconButton()
 {
-	const bool isDefaultIcon = m_iconName.empty();
-	MgeImage iconImg = filomena::loadIconImage(m_iconName, GraphicItemLayer::WINDOW_LAYER);
-	_ASSERT(iconImg.getSize() == ISize(AddWindowConstants::ICON_SIZE_PXLS, AddWindowConstants::ICON_SIZE_PXLS));
-	const TextureId iconTexture = iconImg.getTextureID();
-	m_iconButton = mge::createButton(position, std::move(iconImg), iconTexture, iconTexture, iconTexture, iconTexture, GraphicItemLayer::WINDOW_LAYER);
-
-	MgeColor defaultColor = DEF_GRAY_COLOR;
-	MgeColor mouseOverColor = DEF_BLUE_COLOR;
-	if (isDefaultIcon)
-		defaultColor.a = mouseOverColor.a = DEFAULT_ICON_ALPHA;
-	m_iconButton->setColor(defaultColor);
-	m_iconButton->setHoveredColor(mouseOverColor);
-	//todo: icon selection - only the default icon exists now
+	static_assert(AddWindowConstants::ICON_SIZE_PXLS == ICON_IMAGE_SIZE.width && AddWindowConstants::ICON_SIZE_PXLS == ICON_IMAGE_SIZE.height);
+	m_iconButton = filomena::createIconButton(m_iconName, GraphicItemLayer::WINDOW_LAYER, m_iconButtonPosition);
+	m_iconButton->setOnLMBClick([this]() { openSelectIconWindow(); });
 	m_windowBackground->addWidget(m_iconButton);
+	if (!getIsVisible()) //re-created while the picker hides this window
+		m_iconButton->setIsVisible(false);
+}
+
+void AddWindow::setIcon(const std::string& iconName)
+{
+	_ASSERT(m_windowBackground && m_iconButton);
+	if (!m_windowBackground || !m_iconButton)
+		return;
+
+	//the button keeps its textures for every state: a new icon == a new button
+	m_windowBackground->removeChildFromWidget(std::move(m_iconButton));
+	m_iconButton.reset();
+	m_iconName = iconName;
+	createIconButton();
+	layout();
+}
+
+void AddWindow::openSelectIconWindow()
+{
+	if (!m_selectIconWindow.expired())
+		return;
+
+	auto parent = std::dynamic_pointer_cast<MgeWidget>(getParent());
+	_ASSERT(parent);
+	if (!parent)
+		return;
+
+	SelectIconWindow::IconSelectedCallback onIconSelected;
+	if (canChangeIcon())
+	{
+		std::weak_ptr<AddWindow> self = std::dynamic_pointer_cast<AddWindow>(getSelfPtr());
+		onIconSelected = [self](const std::string& iconName)
+			{
+				if (auto window = self.lock())
+					window->setIcon(iconName);
+			};
+	}
+
+	//sibling of this window: windows are closed (removed) only as children of the screen
+	auto selectIconWindow = std::make_shared<SelectIconWindow>(getId(), std::move(onIconSelected));
+	m_selectIconWindow = selectIconWindow;
+	m_selectIconWindowId = selectIconWindow->getId();
+	parent->addWidget(std::move(selectIconWindow));
+	setIsVisible(false);
+}
+
+void AddWindow::onWindowClosed(const CloseMgeWindowEvent& event)
+{
+	if (m_selectIconWindowId == 0 || event.m_widgetId != m_selectIconWindowId)
+		return;
+
+	m_selectIconWindowId = 0;
+	setIsVisible(true);
+	if (m_textFrame)
+		m_textFrame->requestFocus();
 }
 
 void AddWindow::createUnitMenu(const FPoint& position)
@@ -285,7 +334,7 @@ void AddWindow::onAcceptClick()
 
 void AddWindow::onKeyClick(const KeyPressEvent& event)
 {
-	if (event.m_key == MgeKeys::MgeKey::Enter)
+	if (event.m_key == MgeKeys::MgeKey::Enter && getIsVisible()) //hidden == the icon picker is open
 		onAcceptClick();
 }
 

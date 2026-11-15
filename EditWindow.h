@@ -20,6 +20,7 @@ protected:
     [[nodiscard]] std::wstring getNameLabelText() const override;
     [[nodiscard]] bool hasDescription() const noexcept override;
     [[nodiscard]] bool hasUnit() const noexcept override;
+	[[nodiscard]] bool canChangeIcon() const noexcept override;
 
 private:
     std::weak_ptr<BudgetElement> m_element;

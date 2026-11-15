@@ -36,6 +36,12 @@
     <ClCompile Include="..\Settings.cpp">
       <Filter>Tested sources</Filter>
     </ClCompile>
+    <ClCompile Include="IconFilesTests.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\IconFiles.cpp">
+      <Filter>Tested sources</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\BudgetElement.h">
@@ -48,6 +54,9 @@
       <Filter>Tested sources</Filter>
     </ClInclude>
     <ClInclude Include="..\Settings.h">
+      <Filter>Tested sources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\IconFiles.h">
       <Filter>Tested sources</Filter>
     </ClInclude>
   </ItemGroup>
