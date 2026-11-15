@@ -8,11 +8,12 @@
 #include "ListScreen.h"
 #include "Events.h"
 #include "Settings.h"
+#include "Definitions.h"
 
 FilomenaApp::FilomenaApp()
 	: BaseApp(false /*fullscreen*/, L"Filoména")
 {
-	MgeImage::setDefaultImageFolder(mgeCore::getExecutableLocation() / L"images");
+	MgeImage::setDefaultImageFolder(mgeCore::getExecutableLocation() / GUI_IMAGE_FOLDER);
 	Filomena::Settings::loadOrRepair(Filomena::Settings::getConfigFilePath()); //before any screen reads a setting
 
 	bindEvent<OpenListScreenEvent>([this](const OpenListScreenEvent&) { CreateListScreen(); });

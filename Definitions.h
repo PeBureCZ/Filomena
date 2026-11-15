@@ -16,6 +16,9 @@ constexpr inline ISize CATEGORY_SIZE(CATEGORY_BUTTON_SIZE.width + 2 * CATEGORY_B
 
 constexpr inline unsigned int BORDER_WIDTH_PXLS = 2;
 
+//image folders next to the exe (= assets/Gui, assets/Icons): Gui is the engine's default image folder, icons go through filomena::loadIconImage()
+constexpr inline const wchar_t* GUI_IMAGE_FOLDER = L"Gui";
+constexpr inline const wchar_t* ICON_IMAGE_FOLDER = L"Icons";
 constexpr inline const char* DEFAULT_ICON_NAME = "icon_cart";
 //shown for "no unit" in the unit menus (the item stores an empty unit); reserved, never a unit in Settings
 constexpr inline const char* NO_UNIT_TEXT = "-";

@@ -27,7 +27,7 @@ public:
 	[[nodiscard]] const std::string& getValue() const { return m_value; }
 	void setValue(const std::string& name) { m_value = name; }
 
-	/**image name without extension (in the default image folder), empty == default icon*/
+	/**icon image name without extension (in <exe>\Icons), empty == default icon*/
 	[[nodiscard]] const std::string& getIconName() const { return m_iconName; }
 	void setIconName(const std::string& iconName) { m_iconName = iconName; }
 

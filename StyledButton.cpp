@@ -1,5 +1,8 @@
 #include "StyledButton.h"
 
+#include <filesystem>
+
+#include "GlobalFunctions.h"
 #include "MgeTextFrame.h"
 #include "Definitions.h"
 
@@ -15,6 +18,13 @@ namespace filomena
 		auto newButton = mge::createButton(position, std::move(image), hoverTexture, hoverTexture, normalTexture, hoverTexture, layer);
 		newButton->setButtonTextColors(BUTTON_TEXT_COLOR, BUTTON_TEXT_COLOR, DISABLED_TEXT_COLOR, BUTTON_TEXT_COLOR, BUTTON_TEXT_COLOR);
 		return newButton;
+	}
+
+	MgeImage loadIconImage(const std::string& iconName, GraphicItemLayer layer)
+	{
+		std::filesystem::path path = mgeCore::getExecutableLocation() / ICON_IMAGE_FOLDER;
+		path /= mgeCore::fromUTF8(iconName.empty() ? DEFAULT_ICON_NAME : iconName) + L".png";
+		return MgeImage::loadTexture(path.wstring(), layer);
 	}
 
 	mge::Frame createButtonFrame(const mge::Button& button, const ISize& frameSize, const FPoint& position)

@@ -112,7 +112,7 @@ namespace
 	{
 		auto slot = createSpacer(ICON_SLOT_WIDTH_PXLS);
 
-		MgeImage iconImage = MgeImage::loadImageFromDefaultFolder(iconName.empty() ? DEFAULT_ICON_NAME : iconName, GraphicItemLayer::GUI_LAYER);
+		MgeImage iconImage = filomena::loadIconImage(iconName, GraphicItemLayer::GUI_LAYER);
 		_ASSERT(iconImage.getSize() == ISize(ICON_IMAGE_SIZE_PXLS, ICON_IMAGE_SIZE_PXLS));
 		//frame of the image size first (its layout scales from that size), then the image
 		auto icon = mge::createFrame(FPoint(), iconImage.getSize(), GraphicItemLayer::GUI_LAYER, INVISIBLE_COLOR);

@@ -130,7 +130,7 @@ void AddWindow::createLabel(const FPoint& position, const std::wstring& text)
 void AddWindow::createIconButton(const FPoint& position)
 {
 	const bool isDefaultIcon = m_iconName.empty();
-	MgeImage iconImg = MgeImage::loadImageFromDefaultFolder((isDefaultIcon) ? DEFAULT_ICON_NAME : m_iconName, GraphicItemLayer::WINDOW_LAYER);
+	MgeImage iconImg = filomena::loadIconImage(m_iconName, GraphicItemLayer::WINDOW_LAYER);
 	_ASSERT(iconImg.getSize() == ISize(AddWindowConstants::ICON_SIZE_PXLS, AddWindowConstants::ICON_SIZE_PXLS));
 	const TextureId iconTexture = iconImg.getTextureID();
 	m_iconButton = mge::createButton(position, std::move(iconImg), iconTexture, iconTexture, iconTexture, iconTexture, GraphicItemLayer::WINDOW_LAYER);
