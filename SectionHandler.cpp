@@ -10,7 +10,7 @@
 #include "BudgetElement.h"
 #include "Events.h"
 #include "ListData.h"
-#include "DataManager.h"
+#include "MgeButton.h"
 
 constexpr bool RIGHT_ARROW_BUTTON = false;
 constexpr bool LEFT_ARROW_BUTTON = true;
@@ -18,6 +18,8 @@ constexpr bool LEFT_ARROW_BUTTON = true;
 constexpr ISize ARROW_BUT_SIZE(55, 45);
 constexpr float TOP_BUTTON_EDGE_OFFSET = 10.f; //top bar buttons to the window edge
 constexpr float TOP_BUTTON_SPACING = 4.f; //between the frames of exit and save (+ 2 px inside each frame)
+constexpr ISize LIST_NAME_BUTTON_SIZE(440, 56); //filomena::LIST_NAME_MAX_LENGTH characters of LIST_NAME_TEXT_SIZE_PXLS
+constexpr unsigned int LIST_NAME_TEXT_SIZE_PXLS = 40;
 
 SectionHandler::SectionHandler()
 	: MgeActor(FPoint())
@@ -34,15 +36,22 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 	m_parentSizer = mainScreenSizer;
 
-	const std::string LIST_NAME_TEMP = "2026";
-
 	auto topListBar = mge::createTextFrame(FPoint(), ISize(1, 1), "");
 	mainScreenSizer->addWidget(topListBar);
 	topListBar->setMinSize(ISize(1, TOP_BAR_HEIGHT));
 	topListBar->setMaxSize(ISize(MAX_SIZE, TOP_BAR_HEIGHT));
 	topListBar->setColor(WHITE_COLOR);
-	topListBar->addTextLine(LIST_NAME_TEMP, 40);
-	topListBar->setTextsAlign(GuiAlign::TopCenter);
+
+	//list name: looks like an input field (gray, blue when hovered), a left or right click opens RenameListWindow
+	static_assert(LIST_NAME_BUTTON_SIZE.height <= TOP_BAR_HEIGHT);
+	m_listNameButton = mge::createButton(FPoint(0.f, static_cast<float>(TOP_BAR_HEIGHT - LIST_NAME_BUTTON_SIZE.height) / 2.f), LIST_NAME_BUTTON_SIZE);
+	m_listNameButton->setButtonColors(INPUT_COLOR, INPUT_UNDER_EDIT_COLOR, INPUT_COLOR, INPUT_COLOR, INPUT_UNDER_EDIT_COLOR);
+	m_listNameButton->setAlignment(GuiAlign::TopCenter);
+	//RMB == edit everywhere in the list; LMB too, the name has no other action
+	m_listNameButton->setOnLMBClick([this]() { sendEvent(OpenRenameListWindowEvent()); });
+	m_listNameButton->setOnRMBClick([this]() { sendEvent(OpenRenameListWindowEvent()); });
+	topListBar->addWidget(m_listNameButton);
+	updateListName();
 
 	//frames around the top buttons
 	auto addTopButton = [&topListBar](const std::string& imageName, float x, GuiAlign frameAlign, VoidCallback onClick)
@@ -62,7 +71,7 @@ void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
 
 	auto exitFrame = addTopButton("exit", TOP_BUTTON_EDGE_OFFSET, GuiAlign::TopLeft, [this]() { sendEvent(LeaveListRequestEvent()); });
 	const float saveX = TOP_BUTTON_EDGE_OFFSET + static_cast<float>(exitFrame->getSize().width) + TOP_BUTTON_SPACING;
-	addTopButton("save_button", saveX, GuiAlign::TopLeft, [this]() { onSave(); });
+	addTopButton("save_button", saveX, GuiAlign::TopLeft, [this]() { sendEvent(SaveListRequestEvent()); });
 
 	getSectionSizer(); //initialize
 }
@@ -77,9 +86,11 @@ void SectionHandler::onAddSection(const std::string& name)
 		createSectionWindow();
 }
 
-void SectionHandler::onSave()
+void SectionHandler::updateListName()
 {
-	sendEvent(DataSavedEvent{ DataManager::saveData(DataManager::getSaveFilePath()) });
+	_ASSERT(m_listNameButton);
+	if (m_listNameButton)
+		m_listNameButton->setButtonText(Filomena::getSafeListData()->getName(), LIST_NAME_TEXT_SIZE_PXLS, GuiAlign::MiddleCenter);
 }
 
 std::shared_ptr<MgeSizer> SectionHandler::getSectionSizer()

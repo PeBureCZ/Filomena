@@ -5,8 +5,10 @@
 #include <memory>
 #include <string>
 #include <optional>
+#include <vector>
 
 #include "Events.h"
+#include "MgeTextInputRules.h"
 
 namespace AddWindowConstants
 {
@@ -55,6 +57,8 @@ protected:
     [[nodiscard]] virtual bool hasUnit() const noexcept { return false; }
 	/**an icon picked in SelectIconWindow replaces the icon (items only for now); otherwise the picker only closes*/
 	[[nodiscard]] virtual bool canChangeIcon() const noexcept { return false; }
+	/**false: no icon button, the name field starts at the left margin*/
+	[[nodiscard]] virtual bool hasIcon() const noexcept { return true; }
 
     void clearFieldTexts();
     /**prefills the input fields and the icon, must be called before initialize()*/
@@ -68,6 +72,8 @@ protected:
 
 	/**the name field accepts only a number (Settings limits) instead of a name; the accepted text is finished by completeNumber()*/
 	void setValueNumberRule();
+	/**replaces the name field rules (default: max NAME_MAX_LENGTH characters), only after initialize()*/
+	void setNameInputRules(std::vector<TextInputRule> rules);
 
 private:
     std::shared_ptr<MgeTextFrame> m_textFrame;
@@ -135,4 +141,18 @@ protected:
     [[nodiscard]] bool hasDescription() const noexcept override { return true; }
     [[nodiscard]] bool hasUnit() const noexcept override { return true; }
 	[[nodiscard]] bool canChangeIcon() const noexcept override { return true; }
+};
+
+//renames the list (== its save file), opened by a click on the list name in the top bar; only the name field
+class RenameListWindow : public AddWindow
+{
+public:
+	explicit RenameListWindow(const std::string& listName_utf8);
+	void initialize() noexcept override;
+
+protected:
+	/**sends RenameListEvent, ListScreen closes the window when the rename succeeds*/
+	void onAccept(const std::string& text, const std::string& iconName, const std::string& description) override;
+	[[nodiscard]] std::wstring getHeaderText() const override;
+	[[nodiscard]] bool hasIcon() const noexcept override { return false; }
 };

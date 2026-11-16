@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "EventSystem.h"
 
@@ -18,6 +19,10 @@ public:
 	ListData() = default;
 
 	static void loadList(std::shared_ptr<ListData> newListData);
+
+	/**name of the list == file name of its save (without the extension), UTF-8*/
+	[[nodiscard]] const std::string& getName() const noexcept;
+	void setName(const std::string& newName_utf8);
 
 	[[nodiscard]] BudgetElements& editElements() noexcept;
 	[[nodiscard]] const BudgetElements& getElements() const noexcept;
@@ -57,6 +62,7 @@ private:
 	ObserverTokens eventsLifeTimeObserver;
 	std::optional<size_t> activeSectionIndex = std::nullopt;
 	BudgetElements m_sections;
+	std::string m_name;
 
 };
 

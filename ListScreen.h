@@ -18,7 +18,9 @@ class MgeMessageWindow;
 struct OpenEditWindowEvent;
 struct EditElementEvent;
 struct DeleteElementEvent;
-struct DataSavedEvent;
+struct RenameListEvent;
+class RenameListWindow;
+class ListData;
 
 class ListScreen : public MgeScreen
 {
@@ -37,7 +39,17 @@ private:
 	void onOpenEditWindow(const OpenEditWindowEvent& event);
 	void onEditElement(const EditElementEvent& event);
 	void onDeleteElement(const DeleteElementEvent& event);
-	void onDataSaved(const DataSavedEvent& event);
+	/**save button: writes "<Saves>\<list name>.json", refuses to overwrite another list's file*/
+	void onSaveRequest();
+	/**click on the list name: one RenameListWindow at a time*/
+	void onOpenRenameListWindow();
+	/**renames the list and its file (when it exists); a clash / error shows a message and keeps the window open*/
+	void onRenameList(const RenameListEvent& event);
+	/**list from Settings::getLastListName() (when it exists), otherwise a new empty list with the default name*/
+	[[nodiscard]] std::shared_ptr<ListData> loadLastList();
+	/**stores the name as the last list and writes config.json*/
+	static void rememberLastList(const std::string& listName_utf8);
+	void showInfoMessage(const std::wstring& header, const std::wstring& text);
 	/**exit button: back to the main screen, asks first when there are unsaved changes*/
 	void onLeaveListRequest();
 	/**Ano calls onConfirm, Ne keeps the list*/
@@ -52,6 +64,8 @@ private:
 
 	std::weak_ptr<EditWindow> m_editWindow;
 	std::weak_ptr<MgeMessageWindow> m_messageWindow;
+	std::weak_ptr<RenameListWindow> m_renameListWindow;
 	bool m_hasUnsavedChanges = false;
+	bool m_hasSaveFile = false; //the list was loaded from / saved to "<Saves>\<list name>.json"
 };
 

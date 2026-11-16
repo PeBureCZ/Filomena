@@ -203,3 +203,35 @@ TEST_F(SettingsTest, LoadOrRepairLeavesValidFileUntouched)
 	Settings::loadOrRepair(getConfigPath());
 	EXPECT_EQ(readConfigFile(), content);
 }
+
+//last opened list (app state, optional key)
+
+TEST_F(SettingsTest, LastListIsEmptyByDefaultAndNotSaved)
+{
+	EXPECT_TRUE(Settings::getLastListName().empty());
+	ASSERT_TRUE(Settings::save(getConfigPath()));
+	EXPECT_EQ(readConfigFile().find("lastList"), std::string::npos);
+}
+
+TEST_F(SettingsTest, LastListRoundTrip)
+{
+	Settings::setLastListName("Účty 2026");
+	ASSERT_TRUE(Settings::save(getConfigPath()));
+	EXPECT_TRUE(Settings::load(getConfigPath()));
+	EXPECT_EQ(Settings::getLastListName(), "Účty 2026");
+}
+
+TEST_F(SettingsTest, MissingLastListNeedsNoRepair)
+{
+	const std::string content = R"({"itemValueSeparator":"comma","valueMaxIntegerDigits":9,"valueMaxDecimals":3,"defaultUnits":["€"],"defaultUnit":"€"})";
+	ASSERT_TRUE(writeConfigFile(content));
+	EXPECT_TRUE(Settings::load(getConfigPath()));
+	EXPECT_TRUE(Settings::getLastListName().empty());
+}
+
+TEST_F(SettingsTest, InvalidLastListIsDropped)
+{
+	ASSERT_TRUE(writeConfigFile(R"({"itemValueSeparator":"dot","valueMaxIntegerDigits":7,"valueMaxDecimals":2,"defaultUnits":["Kč"],"defaultUnit":"Kč","lastList":"a/b"})"));
+	EXPECT_FALSE(Settings::load(getConfigPath()));
+	EXPECT_TRUE(Settings::getLastListName().empty());
+}

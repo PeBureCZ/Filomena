@@ -12,9 +12,8 @@
 #include "Settings.h"
 #include "SelectIconWindow.h"
 #include "GlobalEvents.h"
+#include "ListName.h"
 
-constexpr MgeColor INPUT_COLOR = MgeColor(240, 240, 240);
-constexpr MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);
 constexpr MgeColor LABEL_COLOR = MgeColor(120, 120, 120);
 
 constexpr int HEADER_HEIGHT_PXLS = 30;
@@ -82,15 +81,18 @@ void AddWindow::initialize() noexcept
 
 	const float labelY = static_cast<float>(HEADER_HEIGHT_PXLS + MARGIN_PXLS);
 	const float fieldY = labelY + LABEL_HEIGHT_PXLS;
-	const int fieldsX = MARGIN_PXLS + ICON_SIZE_PXLS + MARGIN_PXLS;
+	const int fieldsX = (hasIcon()) ? MARGIN_PXLS + ICON_SIZE_PXLS + MARGIN_PXLS : MARGIN_PXLS;
 	const int unitX = size.width - MARGIN_PXLS - UNIT_MENU_WIDTH_PXLS;
 	const int nameRight = (hasUnit()) ? unitX - MARGIN_PXLS : size.width - MARGIN_PXLS;
 	const int nameWidth = (hasDescription()) ? ITEM_VALUE_WIDTH_PXLS : nameRight - fieldsX;
 	const int nameX = nameRight - nameWidth;
 
-	createLabel(FPoint(static_cast<float>(MARGIN_PXLS), labelY), L"Ikona");
-	m_iconButtonPosition = FPoint(static_cast<float>(MARGIN_PXLS), fieldY);
-	createIconButton();
+	if (hasIcon())
+	{
+		createLabel(FPoint(static_cast<float>(MARGIN_PXLS), labelY), L"Ikona");
+		m_iconButtonPosition = FPoint(static_cast<float>(MARGIN_PXLS), fieldY);
+		createIconButton();
+	}
 
 	if (hasDescription())
 	{
@@ -308,6 +310,16 @@ void AddWindow::setValueNumberRule()
 	}
 }
 
+void AddWindow::setNameInputRules(std::vector<TextInputRule> rules)
+{
+	_ASSERT(m_textFrame);
+	if (!m_textFrame)
+		return;
+	m_textFrame->clearInputRules();
+	for (auto& rule : rules)
+		m_textFrame->addInputRule(std::move(rule));
+}
+
 void AddWindow::clearFieldTexts()
 {
 	if (m_descriptionFrame)
@@ -394,4 +406,32 @@ std::wstring AddItemWindow::getHeaderText() const
 std::wstring AddItemWindow::getNameLabelText() const
 {
 	return L"Hodnota";
+}
+
+RenameListWindow::RenameListWindow(const std::string& listName_utf8)
+{
+	setInitialValues(listName_utf8, std::string(), std::string());
+}
+
+void RenameListWindow::initialize() noexcept
+{
+	AddWindow::initialize();
+
+	//list name == file name: no character Windows refuses in a file name, at most LIST_NAME_MAX_LENGTH characters
+	setNameInputRules({
+		[](wchar_t newChar, std::wstring_view) { return !filomena::isForbiddenListNameChar(static_cast<char32_t>(newChar)); },
+		mge::inputRules::maxLength(filomena::LIST_NAME_MAX_LENGTH) });
+}
+
+void RenameListWindow::onAccept(const std::string& text, const std::string& /*iconName*/, const std::string& /*description*/)
+{
+	const std::string name = filomena::trimListName(text);
+	if (name.empty())
+		return; //only spaces
+	sendEvent(RenameListEvent{ name });
+}
+
+std::wstring RenameListWindow::getHeaderText() const
+{
+	return L"Přejmenovat list";
 }

@@ -11,6 +11,7 @@
 #include "BudgetElement.h"
 #include "DataManager.h"
 #include "ListData.h"
+#include "ListName.h"
 
 namespace
 {
@@ -418,4 +419,64 @@ TEST_F(DataManagerTest, LoadSkipsSectionWithoutName)
 	ASSERT_NE(loadedListData, nullptr);
 	ASSERT_EQ(loadedListData->getElements().size(), 1);
 	EXPECT_EQ(loadedListData->getElements()[0]->getValue(), "Car");
+}
+
+//list name == file name
+
+TEST_F(DataManagerTest, LoadTakesListNameFromFileName)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"Old name","sections":[{"val":"Home"}]})"));
+
+	const auto loadedListData = DataManager::loadData(getSavePath());
+
+	ASSERT_NE(loadedListData, nullptr);
+	EXPECT_EQ(loadedListData->getName(), "save"); //getSavePath() == <folder>\save.json, "val" is ignored
+}
+
+TEST_F(DataManagerTest, SaveWritesListNameAsVal)
+{
+	Filomena::getSafeListData()->setName("Bills 2026");
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+
+	EXPECT_PRED_FORMAT2(::testing::IsSubstring, "\"val\":\"Bills 2026\"", readSaveFile());
+}
+
+TEST_F(DataManagerTest, RenameListFileMovesTheFile)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"save"})"));
+
+	EXPECT_EQ(DataManager::renameListFile(getTestFolder(), "save", "Účty"), DataManager::RenameResult::Renamed);
+
+	EXPECT_FALSE(std::filesystem::exists(getSavePath()));
+	EXPECT_TRUE(std::filesystem::exists(filomena::getListFilePath(getTestFolder(), "Účty")));
+}
+
+TEST_F(DataManagerTest, RenameListFileWithoutFileChangesNothing)
+{
+	EXPECT_EQ(DataManager::renameListFile(getTestFolder(), "save", "other"), DataManager::RenameResult::NoFile);
+	EXPECT_FALSE(std::filesystem::exists(filomena::getListFilePath(getTestFolder(), "other")));
+}
+
+TEST_F(DataManagerTest, RenameListFileNeverOverwritesAnotherList)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"save"})"));
+	ASSERT_TRUE(DataManager::writeFileAtomically(filomena::getListFilePath(getTestFolder(), "other"), R"({"val":"other"})"));
+
+	EXPECT_EQ(DataManager::renameListFile(getTestFolder(), "save", "other"), DataManager::RenameResult::AlreadyExists);
+
+	EXPECT_TRUE(std::filesystem::exists(getSavePath()));
+	EXPECT_NE(DataManager::loadData(filomena::getListFilePath(getTestFolder(), "other")), nullptr);
+}
+
+TEST_F(DataManagerTest, RenameListFileChangesLetterCase)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"save"})"));
+
+	EXPECT_EQ(DataManager::renameListFile(getTestFolder(), "save", "SAVE"), DataManager::RenameResult::Renamed);
+
+	bool hasUpperCaseFile = false;
+	for (const auto& entry : std::filesystem::directory_iterator(getTestFolder()))
+		hasUpperCaseFile |= entry.path().filename() == L"SAVE.json";
+	EXPECT_TRUE(hasUpperCaseFile);
 }

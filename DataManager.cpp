@@ -6,6 +6,7 @@
 #include "ListData.h"
 #include "microJson.h"
 #include "BudgetElement.h"
+#include "ListName.h"
 
 constexpr std::string_view SECTIONS = "sections";
 constexpr std::string_view CATEGORIES = "categories";
@@ -17,12 +18,29 @@ constexpr std::string_view VALUE = "val";
 constexpr std::string_view SECTION_INDEX = "secIndx";
 constexpr std::string_view CATEGORY_INDEX = "catIndx";
 constexpr std::wstring_view SAVE_FOLDER = L"Saves";
-constexpr std::wstring_view TEMP_SAVE_FILE_NAME = L"output1.json";
 constexpr std::wstring_view UNFINISHED_SAVE_EXTENSION = L".tmp";
 
-std::filesystem::path DataManager::getSaveFilePath()
+std::filesystem::path DataManager::getSaveFolder()
 {
-	return mgeCore::getExecutableLocation() / SAVE_FOLDER / TEMP_SAVE_FILE_NAME;
+	return mgeCore::getExecutableLocation() / SAVE_FOLDER;
+}
+
+DataManager::RenameResult DataManager::renameListFile(const std::filesystem::path& folder, const std::string& oldName_utf8,
+	const std::string& newName_utf8)
+{
+	const auto oldPath = filomena::getListFilePath(folder, oldName_utf8);
+	const auto newPath = filomena::getListFilePath(folder, newName_utf8);
+
+	std::error_code errorCode;
+	if (!std::filesystem::exists(oldPath, errorCode))
+		return RenameResult::NoFile;
+
+	//the same file under another letter case ("abc" -> "ABC") is not a clash
+	if (std::filesystem::exists(newPath, errorCode) && !std::filesystem::equivalent(oldPath, newPath, errorCode))
+		return RenameResult::AlreadyExists;
+
+	std::filesystem::rename(oldPath, newPath, errorCode);
+	return (errorCode) ? RenameResult::Failed : RenameResult::Renamed;
 }
 
 std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& path)
@@ -38,6 +56,7 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 		return nullptr;
 
 	auto data = std::make_shared<ListData>();
+	data->setName(filomena::getListNameFromPath(path));
 	std::optional<size_t> activeSectionIndex_opt = std::nullopt;
 	std::optional<size_t> activeCategoryIndex_opt = std::nullopt;
 
@@ -59,7 +78,7 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 		}
 		else if (key == VALUE && value.isString())
 		{
-			//not used yet
+			//list name for the reader of the file; the app takes the name from the file name (a rename without a save leaves it outdated)
 		}
 		else if (key == SECTIONS && value.isArray())
 		{
@@ -220,7 +239,7 @@ bool DataManager::saveData(const std::filesystem::path& path)
 	auto listData = Filomena::getSafeListData();
 	mjs::JsonObject root;
 
-	root.pushValue(VALUE.data(), "2026");
+	root.pushValue(VALUE.data(), listData->getName());
 
 	mjs::JsonArray sections = buildSections(*listData);
 	if (!sections.getValues().empty())

@@ -36,10 +36,16 @@
     <ClCompile Include="..\Settings.cpp">
       <Filter>Tested sources</Filter>
     </ClCompile>
+    <ClCompile Include="ListNameTests.cpp">
+      <Filter>Tests</Filter>
+    </ClCompile>
     <ClCompile Include="IconFilesTests.cpp">
       <Filter>Tests</Filter>
     </ClCompile>
     <ClCompile Include="..\IconFiles.cpp">
+      <Filter>Tested sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ListName.cpp">
       <Filter>Tested sources</Filter>
     </ClCompile>
   </ItemGroup>
@@ -57,6 +63,9 @@
       <Filter>Tested sources</Filter>
     </ClInclude>
     <ClInclude Include="..\IconFiles.h">
+      <Filter>Tested sources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\ListName.h">
       <Filter>Tested sources</Filter>
     </ClInclude>
   </ItemGroup>

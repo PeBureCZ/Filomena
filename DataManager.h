@@ -22,8 +22,19 @@ namespace mjs
 class DataManager : public MgeActor
 {
 public:
-	[[nodiscard]] static std::filesystem::path getSaveFilePath();
-	/**nullptr when the file does not exist or cannot be parsed*/
+	enum class RenameResult
+	{
+		Renamed,
+		NoFile, //the old file does not exist (list not saved yet), nothing changed
+		AlreadyExists, //another file has the new name, nothing changed
+		Failed
+	};
+
+	/**"<exe>\Saves", one "<list name>.json" per list*/
+	[[nodiscard]] static std::filesystem::path getSaveFolder();
+	/**renames "<folder>\<oldName>.json" to "<folder>\<newName>.json" (a change of letter case only is allowed)*/
+	[[nodiscard]] static RenameResult renameListFile(const std::filesystem::path& folder, const std::string& oldName_utf8, const std::string& newName_utf8);
+	/**nullptr when the file does not exist or cannot be parsed; the list name is the file name*/
 	[[nodiscard]] static std::shared_ptr<ListData> loadData(const std::filesystem::path& path);
 	/**creates the parent folder if needed; the old file stays untouched when saving fails*/
 	[[nodiscard]] static bool saveData(const std::filesystem::path& path);

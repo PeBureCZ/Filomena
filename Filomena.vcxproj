@@ -160,6 +160,7 @@
     <ClCompile Include="StyledButton.cpp" />
     <ClCompile Include="SelectIconWindow.cpp" />
     <ClCompile Include="IconFiles.cpp" />
+    <ClCompile Include="ListName.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AddWindow.h" />
@@ -181,6 +182,7 @@
     <ClInclude Include="StyledButton.h" />
     <ClInclude Include="SelectIconWindow.h" />
     <ClInclude Include="IconFiles.h" />
+    <ClInclude Include="ListName.h" />
   </ItemGroup>
   <Import Project="Filomena.Deploy.targets" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

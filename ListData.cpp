@@ -24,6 +24,16 @@ void ListData::loadList(std::shared_ptr<ListData> newListData)
     listData = newListData;
 }
 
+const std::string& ListData::getName() const noexcept
+{
+    return m_name;
+}
+
+void ListData::setName(const std::string& newName_utf8)
+{
+    m_name = newName_utf8;
+}
+
 BudgetElements& ListData::editElements() noexcept
 {
     return m_sections;

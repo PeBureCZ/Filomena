@@ -18,10 +18,12 @@ enum CustomEventType
     OpenEditWindow,
     EditElement,
     DeleteElement,
-    DataSaved,
+    SaveListRequest,
     OpenListScreen,
     LeaveListRequest,
     OpenMainScreen,
+    OpenRenameListWindow,
+    RenameList,
 };
 
 struct ItemButtonRmbClickEvent
@@ -69,15 +71,29 @@ struct DeleteElementEvent
     std::weak_ptr<BudgetElement> m_element;
 };
 
-//result of the save button
-struct DataSavedEvent
+//save button: ListScreen saves the list
+struct SaveListRequestEvent
 {
-    explicit DataSavedEvent(bool isSaved)
-        : m_isSaved(isSaved)
+    SaveListRequestEvent() = default;
+    MGE_EVENT_TYPE = SaveListRequest;
+};
+
+//click on the list name in the top bar
+struct OpenRenameListWindowEvent
+{
+    OpenRenameListWindowEvent() = default;
+    MGE_EVENT_TYPE = OpenRenameListWindow;
+};
+
+//accepted in RenameListWindow, the name is trimmed but not checked yet (ListScreen checks it and the file)
+struct RenameListEvent
+{
+    explicit RenameListEvent(const std::string& name_utf8)
+        : m_name(name_utf8)
     {
     }
-    MGE_EVENT_TYPE = DataSaved;
-    bool m_isSaved = false;
+    MGE_EVENT_TYPE = RenameList;
+    std::string m_name; //utf8
 };
 
 struct AcceptSectionNameEvent

@@ -32,6 +32,10 @@ namespace Filomena
 		[[nodiscard]] static const std::vector<std::string>& getAvailableUnits() noexcept;
 		/**unit preselected for a new item: one of getAvailableUnits(), or empty == no unit*/
 		[[nodiscard]] static const std::string& getDefaultUnit() noexcept;
+		/**name of the list opened by "Otevřít poslední list" (its file is "<Saves>\<name>.json"), empty == none yet*/
+		[[nodiscard]] static const std::string& getLastListName() noexcept;
+		/**memory only, save() writes it; an invalid name is ignored*/
+		static void setLastListName(const std::string& newName_utf8);
 
 		[[nodiscard]] static std::filesystem::path getConfigFilePath();
 		/**app start: loads the file, writes it back (with defaults) when it is missing or needed a repair*/
@@ -53,5 +57,6 @@ namespace Filomena
 		size_t m_valueMaxDecimals = 2;
 		std::vector<std::string> m_availableUnits = { "Kč", "kW" };
 		std::string m_defaultUnit = "Kč"; //must be in m_availableUnits or empty
+		std::string m_lastListName; //app state, not a user setting: a missing key is not a repair
 	};
 }

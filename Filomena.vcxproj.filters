@@ -71,6 +71,9 @@
     <ClCompile Include="SelectIconWindow.cpp">
       <Filter>Gui</Filter>
     </ClCompile>
+    <ClCompile Include="ListName.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
     <ClCompile Include="IconFiles.cpp">
       <Filter>Common</Filter>
     </ClCompile>
@@ -120,6 +123,9 @@
     </ClInclude>
     <ClInclude Include="SelectIconWindow.h">
       <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="ListName.h">
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="IconFiles.h">
       <Filter>Common</Filter>

@@ -36,3 +36,7 @@ constexpr inline MgeColor BORDER_GRAY_COLOR = MgeColor(220, 220, 220);
 constexpr inline MgeColor DEF_BLUE_COLOR = MgeColor(65, 107, 178);
 constexpr inline MgeColor BLACK_COLOR = MgeColor(0, 0, 0);
 constexpr inline MgeColor BUTTON_TEXT_COLOR = MgeColor(31, 42, 68);
+
+//editable texts (AddWindow fields, list name in the top bar): gray, blue while edited / hovered
+constexpr inline MgeColor INPUT_COLOR = MgeColor(248, 248, 248);
+constexpr inline MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);

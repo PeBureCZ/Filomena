@@ -11,6 +11,7 @@
 
 class MgeSizer;
 class MgeFrame;
+class MgeButton;
 class AddWindow;
 class BudgetElement;
 
@@ -28,7 +29,7 @@ public:
 	void addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer);
 
 	void onAddSection(const std::string& name = "undefined");
-	void onSave();
+	void updateListName();
 
 	void updateAllSectionButtons();
 
@@ -63,6 +64,7 @@ private:
 	std::shared_ptr<MgeSizer> m_sectionSizer;
 	std::shared_ptr<MgeFrame> m_rightArrowBackground;
 	std::shared_ptr<MgeFrame> m_leftArrowBackground;
+	std::shared_ptr<MgeButton> m_listNameButton;
 	std::weak_ptr<AddWindow> m_sectionAddWindow;
 };
 

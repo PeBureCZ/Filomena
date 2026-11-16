@@ -7,6 +7,7 @@
 #include "microJson.h"
 #include "DataManager.h"
 #include "Definitions.h"
+#include "ListName.h"
 
 //keys and values are the config file format: never rename them
 constexpr std::string_view ITEM_VALUE_SEPARATOR = "itemValueSeparator";
@@ -14,6 +15,7 @@ constexpr std::string_view VALUE_MAX_INTEGER_DIGITS = "valueMaxIntegerDigits";
 constexpr std::string_view VALUE_MAX_DECIMALS = "valueMaxDecimals";
 constexpr std::string_view DEFAULT_UNITS = "defaultUnits"; //available units (the list)
 constexpr std::string_view DEFAULT_UNIT = "defaultUnit"; //preselected unit, NO_UNIT_TEXT ("-") == no unit
+constexpr std::string_view LAST_LIST = "lastList"; //list name (file name without ".json"), omitted when empty
 
 constexpr std::string_view SEPARATOR_DOT = "dot";
 constexpr std::string_view SEPARATOR_COMMA = "comma";
@@ -104,6 +106,18 @@ namespace Filomena
 		return getInstance().m_defaultUnit;
 	}
 
+	const std::string& Settings::getLastListName() noexcept
+	{
+		return getInstance().m_lastListName;
+	}
+
+	void Settings::setLastListName(const std::string& newName_utf8)
+	{
+		_ASSERT(newName_utf8.empty() || filomena::isValidListName(newName_utf8));
+		if (newName_utf8.empty() || filomena::isValidListName(newName_utf8))
+			getInstance().m_lastListName = newName_utf8;
+	}
+
 	std::filesystem::path Settings::getConfigFilePath()
 	{
 		return mgeCore::getExecutableLocation() / CONFIG_FILE_NAME;
@@ -188,6 +202,10 @@ namespace Filomena
 			{
 				defaultUnit_opt = (value.asString() == NO_UNIT_TEXT) ? std::string() : value.asString();
 			}
+			else if (key == LAST_LIST && value.isString() && filomena::isValidListName(value.asString()))
+			{
+				settings.m_lastListName = value.asString();
+			}
 			else
 			{
 				isComplete = false; //unknown key or wrong type -> dropped on the next save
@@ -227,6 +245,8 @@ namespace Filomena
 		if (!units.getValues().empty())
 			root.moveArray(DEFAULT_UNITS.data(), units.move());
 		root.pushValue(DEFAULT_UNIT.data(), settings.m_defaultUnit.empty() ? std::string(NO_UNIT_TEXT) : settings.m_defaultUnit);
+		if (!settings.m_lastListName.empty()) //missing key == no last list
+			root.pushValue(LAST_LIST.data(), settings.m_lastListName);
 
 		std::string content;
 		try
