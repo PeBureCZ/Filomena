@@ -14,6 +14,7 @@ namespace AddWindowConstants
 {
     constexpr int WIN_WIDTH_PXLS = 500;
     constexpr int ITEM_WIN_WIDTH_PXLS = 640;
+    constexpr int RENAME_LIST_WIN_WIDTH_PXLS = 620; //~600 px name field for filomena::LIST_NAME_MAX_LENGTH characters of INPUT_TEXT_SIZE_PXLS
     constexpr int WIN_HEIGHT_PXLS = 190;
     constexpr int MARGIN_PXLS = 10;
     constexpr int ICON_SIZE_PXLS = 60;

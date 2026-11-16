@@ -27,7 +27,8 @@ namespace
 	}
 }
 
-ListScreen::ListScreen()
+ListScreen::ListScreen(ListToOpen listToOpen)
+	: m_listToOpen(listToOpen)
 {
 	bindEvent<OpenEditWindowEvent>([this](const OpenEditWindowEvent& event) { onOpenEditWindow(event); });
 	bindEvent<EditElementEvent>([this](const EditElementEvent& event) { onEditElement(event); });
@@ -60,7 +61,8 @@ void ListScreen::initialize() noexcept
 	layout();
 	
 	//load need layout due to correct size of all layers
-	ListData::loadList(loadLastList()); //no save -> new empty list (drops a list left from the previous visit)
+	//replaces a list left from the previous visit
+	ListData::loadList(m_listToOpen == ListToOpen::New ? createNewList() : loadLastList());
 	m_sections.updateListName();
 	if (!m_hasSaveFile)
 		return;
@@ -151,8 +153,13 @@ std::shared_ptr<ListData> ListScreen::loadLastList()
 		}
 	}
 
+	return createNewList();
+}
+
+std::shared_ptr<ListData> ListScreen::createNewList()
+{
 	auto newList = std::make_shared<ListData>();
-	newList->setName(filomena::getDefaultListName());
+	newList->setName(filomena::getDefaultListName(DataManager::getSaveFolder()));
 	return newList;
 }
 

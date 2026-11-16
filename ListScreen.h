@@ -10,6 +10,7 @@
 #include "SectionHandler.h"
 #include "CategoryHandler.h"
 #include "ItemHandler.h"
+#include "Events.h"
 
 class MgeFrame;
 class MgeSizer;
@@ -25,7 +26,7 @@ class ListData;
 class ListScreen : public MgeScreen
 {
 public:
-	ListScreen();
+	explicit ListScreen(ListToOpen listToOpen);
 
 	virtual void initialize() noexcept;
 
@@ -45,8 +46,10 @@ private:
 	void onOpenRenameListWindow();
 	/**renames the list and its file (when it exists); a clash / error shows a message and keeps the window open*/
 	void onRenameList(const RenameListEvent& event);
-	/**list from Settings::getLastListName() (when it exists), otherwise a new empty list with the default name*/
+	/**list from Settings::getLastListName() (when it exists), otherwise createNewList()*/
 	[[nodiscard]] std::shared_ptr<ListData> loadLastList();
+	/**empty list named filomena::getDefaultListName(); no file until the save button*/
+	[[nodiscard]] static std::shared_ptr<ListData> createNewList();
 	/**stores the name as the last list and writes config.json*/
 	static void rememberLastList(const std::string& listName_utf8);
 	void showInfoMessage(const std::wstring& header, const std::wstring& text);
@@ -65,6 +68,7 @@ private:
 	std::weak_ptr<EditWindow> m_editWindow;
 	std::weak_ptr<MgeMessageWindow> m_messageWindow;
 	std::weak_ptr<RenameListWindow> m_renameListWindow;
+	ListToOpen m_listToOpen;
 	bool m_hasUnsavedChanges = false;
 	bool m_hasSaveFile = false; //the list was loaded from / saved to "<Saves>\<list name>.json"
 };

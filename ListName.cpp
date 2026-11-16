@@ -4,6 +4,8 @@
 #include <chrono>
 #include <string_view>
 #include <algorithm>
+#include <format>
+#include <system_error>
 
 namespace
 {
@@ -62,17 +64,47 @@ namespace filomena
 			//forbidden characters are ASCII: a byte of a multi-byte character is never one of them
 			if (static_cast<unsigned char>(byte) < 0x80 && isForbiddenListNameChar(static_cast<char32_t>(byte)))
 				return false;
-			if (!isUtf8ContinuationByte(byte))
+			//length in wchar_t like the rename field's input rule: a 4-byte character (outside the BMP) is a UTF-16 surrogate pair
+			if (static_cast<unsigned char>(byte) >= 0xF0)
+				length += 2;
+			else if (!isUtf8ContinuationByte(byte))
 				++length;
 		}
 
 		return length <= LIST_NAME_MAX_LENGTH && !isReservedName(name_utf8);
 	}
 
-	std::string getDefaultListName()
+	std::string getDateListName(const std::chrono::year_month_day& date)
 	{
-		const std::chrono::year_month_day today{ std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()) };
-		return std::to_string(static_cast<int>(today.year()));
+		return std::format("{:04}_{:02}_{:02}", static_cast<int>(date.year()), static_cast<unsigned int>(date.month()),
+			static_cast<unsigned int>(date.day()));
+	}
+
+	std::string getFirstFreeListName(const std::filesystem::path& folder, const std::string& baseName_utf8)
+	{
+		auto isFree = [&folder](const std::string& name_utf8)
+			{
+				std::error_code errorCode;
+				return !std::filesystem::exists(getListFilePath(folder, name_utf8), errorCode);
+			};
+
+		if (isFree(baseName_utf8))
+			return baseName_utf8;
+
+		for (int suffix = 1; ; ++suffix)
+		{
+			std::string name = baseName_utf8 + " (" + std::to_string(suffix) + ")";
+			if (isFree(name))
+				return name;
+		}
+	}
+
+	std::string getDefaultListName(const std::filesystem::path& saveFolder)
+	{
+		//local date: the user's "today", not UTC
+		const auto now = std::chrono::current_zone()->to_local(std::chrono::system_clock::now());
+		const std::chrono::year_month_day today{ std::chrono::floor<std::chrono::days>(now) };
+		return getFirstFreeListName(saveFolder, getDateListName(today));
 	}
 
 	std::filesystem::path getListFilePath(const std::filesystem::path& folder, const std::string& name_utf8)

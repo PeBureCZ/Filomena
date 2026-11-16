@@ -3,6 +3,7 @@
 
 #include "BaseApp.h"
 #include "MlEvent.h"
+#include "Events.h"
 
 class FilomenaApp : public BaseApp
 {
@@ -27,7 +28,7 @@ protected:
 
 private:
 
-    void CreateListScreen();
+    void createListScreen(ListToOpen listToOpen);
     void CreateMainScreen();
 };
 

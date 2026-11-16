@@ -18,7 +18,7 @@ constexpr bool LEFT_ARROW_BUTTON = true;
 constexpr ISize ARROW_BUT_SIZE(55, 45);
 constexpr float TOP_BUTTON_EDGE_OFFSET = 10.f; //top bar buttons to the window edge
 constexpr float TOP_BUTTON_SPACING = 4.f; //between the frames of exit and save (+ 2 px inside each frame)
-constexpr ISize LIST_NAME_BUTTON_SIZE(440, 56); //filomena::LIST_NAME_MAX_LENGTH characters of LIST_NAME_TEXT_SIZE_PXLS
+constexpr ISize LIST_NAME_BUTTON_SIZE(550, 56); //filomena::LIST_NAME_MAX_LENGTH characters of LIST_NAME_TEXT_SIZE_PXLS
 constexpr unsigned int LIST_NAME_TEXT_SIZE_PXLS = 40;
 
 SectionHandler::SectionHandler()

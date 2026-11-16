@@ -1,4 +1,6 @@
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -50,6 +52,15 @@ TEST(ListNameTest, InvalidNames)
 	EXPECT_FALSE(isValidListName(std::string(LIST_NAME_MAX_LENGTH + 1, 'x')));
 }
 
+TEST(ListNameTest, LengthCountsWideChars)
+{
+	static_assert(LIST_NAME_MAX_LENGTH == 20);
+	EXPECT_TRUE(isValidListName("ěščřžýáíéůěščřžýáíéů")); //20 two-byte characters == 20 wchar_t
+	EXPECT_FALSE(isValidListName("ěščřžýáíéůěščřžýáíéůú")); //21
+	EXPECT_TRUE(isValidListName("😀😀😀😀😀😀😀😀😀😀")); //outside the BMP: 2 wchar_t each == 20
+	EXPECT_FALSE(isValidListName("😀😀😀😀😀😀😀😀😀😀a")); //21
+}
+
 TEST(ListNameTest, ReservedDeviceNamesAreInvalid)
 {
 	EXPECT_FALSE(isValidListName("CON"));
@@ -58,19 +69,52 @@ TEST(ListNameTest, ReservedDeviceNamesAreInvalid)
 	EXPECT_FALSE(isValidListName("lpt9.abc"));
 }
 
-TEST(ListNameTest, DefaultNameIsValidYear)
+TEST(ListNameTest, DateNameFormat)
 {
-	const std::string name = getDefaultListName();
+	using namespace std::chrono;
+	EXPECT_EQ(getDateListName(year_month_day(year(2026), month(11), day(16))), "2026_11_16");
+	EXPECT_EQ(getDateListName(year_month_day(year(2027), month(1), day(5))), "2027_01_05");
+}
+
+TEST(ListNameTest, FirstFreeNameAddsSuffix)
+{
+	const auto folder = std::filesystem::temp_directory_path() / "Filomena_tests" / "FirstFreeNameAddsSuffix";
+	std::error_code errorCode;
+	std::filesystem::remove_all(folder, errorCode);
+
+	//missing folder: nothing exists yet
+	EXPECT_EQ(getFirstFreeListName(folder, "2026_11_16"), "2026_11_16");
+
+	std::filesystem::create_directories(folder);
+	auto touch = [&folder](const std::string& name) { std::ofstream(getListFilePath(folder, name)) << "{}"; };
+	touch("2026_11_16");
+	EXPECT_EQ(getFirstFreeListName(folder, "2026_11_16"), "2026_11_16 (1)");
+	touch("2026_11_16 (1)");
+	touch("2026_11_16 (3)");
+	EXPECT_EQ(getFirstFreeListName(folder, "2026_11_16"), "2026_11_16 (2)");
+
+	std::filesystem::remove_all(folder, errorCode);
+}
+
+TEST(ListNameTest, DefaultNameIsValidDate)
+{
+	const auto folder = std::filesystem::temp_directory_path() / "Filomena_tests" / "DefaultNameIsValidDate_missing";
+	const std::string name = getDefaultListName(folder);
 	EXPECT_TRUE(isValidListName(name));
-	EXPECT_EQ(name.size(), 4u);
+	ASSERT_EQ(name.size(), 10u); //YYYY_MM_DD
+	EXPECT_EQ(name[4], '_');
+	EXPECT_EQ(name[7], '_');
+	EXPECT_TRUE(isValidListName(name + " (999)")); //suffixes still fit LIST_NAME_MAX_LENGTH
 }
 
 TEST(ListNameTest, FilePathRoundTripKeepsUtf8)
 {
-	const std::filesystem::path folder = std::filesystem::temp_directory_path();
+	//not temp_directory_path() alone: it ends with '\', parent_path() does not
+	const std::filesystem::path folder = std::filesystem::temp_directory_path() / "Filomena_tests";
 	const std::string name = "Účty ř.2";
 	const auto path = getListFilePath(folder, name);
-	EXPECT_EQ(path.parent_path(), folder);
-	EXPECT_EQ(path.extension(), L".json");
+	//compared as strings: gtest 1.8.1 prints a failed std::filesystem::path by endless recursion (stack overflow)
+	EXPECT_EQ(path.parent_path().wstring(), folder.wstring());
+	EXPECT_EQ(path.extension().wstring(), L".json");
 	EXPECT_EQ(getListNameFromPath(path), name);
 }

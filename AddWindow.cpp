@@ -409,6 +409,7 @@ std::wstring AddItemWindow::getNameLabelText() const
 }
 
 RenameListWindow::RenameListWindow(const std::string& listName_utf8)
+	: AddWindow(ISize(AddWindowConstants::RENAME_LIST_WIN_WIDTH_PXLS, AddWindowConstants::WIN_HEIGHT_PXLS))
 {
 	setInitialValues(listName_utf8, std::string(), std::string());
 }

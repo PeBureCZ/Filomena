@@ -16,7 +16,7 @@ FilomenaApp::FilomenaApp()
 	MgeImage::setDefaultImageFolder(mgeCore::getExecutableLocation() / GUI_IMAGE_FOLDER);
 	Filomena::Settings::loadOrRepair(Filomena::Settings::getConfigFilePath()); //before any screen reads a setting
 
-	bindEvent<OpenListScreenEvent>([this](const OpenListScreenEvent&) { CreateListScreen(); });
+	bindEvent<OpenListScreenEvent>([this](const OpenListScreenEvent& event) { createListScreen(event.m_listToOpen); });
 	bindEvent<OpenMainScreenEvent>([this](const OpenMainScreenEvent&) { CreateMainScreen(); });
 
 	CreateMainScreen();
@@ -40,11 +40,11 @@ void FilomenaApp::processCloseRequestEvent(const AppCloseRequest& /*closeRequest
     listScreen->openCloseConfirmation([this]() { terminateApplication(); });
 }
 
-void FilomenaApp::CreateListScreen()
+void FilomenaApp::createListScreen(ListToOpen listToOpen)
 {
     unlockWindowSize();
     maximizeWindow(); //ignored while locked, so after the unlock
-    auto listScreen = std::make_shared<ListScreen>();
+    auto listScreen = std::make_shared<ListScreen>(listToOpen);
     setActualScreen(listScreen);
 }
 

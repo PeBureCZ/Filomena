@@ -25,8 +25,8 @@ void MainScreen::initialize() noexcept
 	addImage("main_header", HEADER_POS);
 	addImage("main_illustration", ILLUSTRATION_POS);
 
-	addMenuButton("main_open_last", 0, [this]() { sendEvent(OpenListScreenEvent()); });
-	addMenuButton("main_open_new", 1, nullptr); //todo: new list
+	addMenuButton("main_open_last", 0, [this]() { sendEvent(OpenListScreenEvent(ListToOpen::Last)); });
+	addMenuButton("main_open_new", 1, [this]() { sendEvent(OpenListScreenEvent(ListToOpen::New)); });
 	addMenuButton("main_open", 2, nullptr); //todo: open a list file
 	addMenuButton("main_settings", 3, nullptr); //todo: settings
 	addMenuButton("main_exit", 4, [this]() { sendEvent(AppCloseRequest{}); });

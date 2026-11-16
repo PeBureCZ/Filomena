@@ -142,10 +142,22 @@ struct UpdateItemsEvent
     MGE_EVENT_TYPE = UpdateItems;
 };
 
+//which list the ListScreen opens
+enum class ListToOpen
+{
+    Last, //Settings::getLastListName(), a new list when it has no save
+    New, //always a new empty list (no file until the save button)
+};
+
+//main screen buttons "Otevřít poslední list" / "Otevřít nový list"
 struct OpenListScreenEvent
 {
-    OpenListScreenEvent() = default;
+    explicit OpenListScreenEvent(ListToOpen listToOpen)
+        : m_listToOpen(listToOpen)
+    {
+    }
     MGE_EVENT_TYPE = OpenListScreen;
+    ListToOpen m_listToOpen;
 };
 
 struct LeaveListRequestEvent
