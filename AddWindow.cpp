@@ -7,8 +7,7 @@
 #include "Definitions.h"
 #include "MgeTextFrame.h"
 #include "Events.h"
-#include "MgeNumberValidator.h"
-#include "MgeMaxLengthValidator.h"
+#include "MgeTextInputRules.h"
 #include "MgeRollMenu.h"
 #include "Settings.h"
 #include "SelectIconWindow.h"
@@ -23,7 +22,7 @@ constexpr int LABEL_HEIGHT_PXLS = 20;
 
 namespace
 {
-	/**finishes a number typed with MgeNumberValidator: removes a trailing separator and a lone minus ("12," -> "12", "-" -> "")*/
+	/**finishes a number typed with mge::inputRules::number(): removes a trailing separator and a lone minus ("12," -> "12", "-" -> "")*/
 	[[nodiscard]] std::string completeNumber(const std::string& text)
 	{
 		std::string completedText = text;
@@ -99,13 +98,13 @@ void AddWindow::initialize() noexcept
 		m_descriptionFrame = createInputField(FPoint(static_cast<float>(fieldsX), fieldY),
 			ISize(nameX - MARGIN_PXLS - fieldsX, ICON_SIZE_PXLS), DESCRIPTION_TEXT_SIZE_PXLS, GuiAlign::MiddleLeft, m_initialDescription);
 		m_descriptionFrame->setPadding(5);
-		m_descriptionFrame->setValidator(mge::createMaxLengthValidator(DESCRIPTION_MAX_LENGTH));
+		m_descriptionFrame->addInputRule(mge::inputRules::maxLength(DESCRIPTION_MAX_LENGTH));
 	}
 
 	createLabel(FPoint(static_cast<float>(nameX), labelY), getNameLabelText());
 	m_textFrame = createInputField(FPoint(static_cast<float>(nameX), fieldY), ISize(nameWidth, ICON_SIZE_PXLS),
 		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter, m_initialText);
-	m_textFrame->setValidator(mge::createMaxLengthValidator(NAME_MAX_LENGTH)); //item windows replace it by setValueNumberValidator()
+	m_textFrame->addInputRule(mge::inputRules::maxLength(NAME_MAX_LENGTH)); //item windows replace it by setValueNumberRule()
 
 	if (hasUnit())
 	{
@@ -293,17 +292,19 @@ mge::Button AddWindow::createImageButton(const std::string& imageName, const FPo
 	return button;
 }
 
-void AddWindow::setValueNumberValidator()
+void AddWindow::setValueNumberRule()
 {
 	_ASSERT(m_textFrame);
 	if (m_textFrame)
 	{
-		NumberValidatorSettings validatorSettings;
-		validatorSettings.m_separator = Filomena::Settings::getItemValueSeparator();
-		validatorSettings.m_maxIntegerDigits = Filomena::Settings::getValueMaxIntegerDigits();
-		validatorSettings.m_maxDecimals = Filomena::Settings::getValueMaxDecimals();
-		validatorSettings.m_allowNegative = true;
-		m_textFrame->setValidator(mge::createNumberValidator(validatorSettings));
+		NumberRuleSettings numberSettings;
+		numberSettings.m_separator = Filomena::Settings::getItemValueSeparator();
+		numberSettings.m_maxIntegerDigits = Filomena::Settings::getValueMaxIntegerDigits();
+		numberSettings.m_maxDecimals = Filomena::Settings::getValueMaxDecimals();
+		numberSettings.m_allowNegative = true;
+		m_textFrame->clearInputRules(); //the number rule limits the length too
+		m_textFrame->addInputRule(mge::inputRules::number(numberSettings));
+		m_isNumberField = true;
 	}
 }
 
@@ -320,8 +321,7 @@ void AddWindow::clearFieldTexts()
 
 void AddWindow::onAcceptClick()
 {
-	const std::shared_ptr<MgeNumberValidator> numberValidator = m_textFrame->getValidatorAs<MgeNumberValidator>();
-	const std::string text = (m_textFrame && numberValidator)
+	const std::string text = m_isNumberField
 		? completeNumber(getFieldText(m_textFrame))
 		: getFieldText(m_textFrame);
 	if (text.empty())
@@ -377,7 +377,7 @@ AddItemWindow::AddItemWindow(const ISize& size)
 void AddItemWindow::initialize() noexcept
 {
 	AddWindow::initialize();
-	setValueNumberValidator();
+	setValueNumberRule();
 }
 
 void AddItemWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& description)

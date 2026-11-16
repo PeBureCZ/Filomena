@@ -66,10 +66,12 @@ protected:
     /**image button (image from the default folder) added to the window background, nullptr before initialize()*/
     [[nodiscard]] mge::Button createImageButton(const std::string& imageName, const FPoint& position, GuiAlign alignment);
 
-	void setValueNumberValidator();
+	/**the name field accepts only a number (Settings limits) instead of a name; the accepted text is finished by completeNumber()*/
+	void setValueNumberRule();
 
 private:
     std::shared_ptr<MgeTextFrame> m_textFrame;
+	bool m_isNumberField = false; //set by setValueNumberRule()
     std::shared_ptr<MgeTextFrame> m_descriptionFrame;
     std::shared_ptr<MgeButton> m_iconButton;
     std::shared_ptr<MgeRollMenu> m_unitMenu;

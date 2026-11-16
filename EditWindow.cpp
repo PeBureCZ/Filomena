@@ -22,7 +22,7 @@ void EditWindow::initialize() noexcept
 	AddWindow::initialize();
 
 	if (m_type == BudgetElement::ElementType::Item)
-		setValueNumberValidator();
+		setValueNumberRule();
 
 	//placed on the opposite side of the accept button
 	auto deleteButton = createImageButton("delete", FPoint(5.f, -5.f), GuiAlign::BottomLeft);
