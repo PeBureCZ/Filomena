@@ -28,4 +28,16 @@ namespace filomena
 	[[nodiscard]] std::filesystem::path getListFilePath(const std::filesystem::path& folder, const std::string& name_utf8);
 	/**file name without the extension, UTF-8*/
 	[[nodiscard]] std::string getListNameFromPath(const std::filesystem::path& path);
+
+	enum class ListFileCheck
+	{
+		Valid,
+		OutsideSaveFolder, //lists are saved / renamed / remembered only in the save folder
+		NotJsonFile,
+		InvalidName, //the file name is not a valid list name (isValidListName())
+	};
+
+	/**a file picked to be opened as a list: "<saveFolder>\<valid list name>.json" (extension in any letter case);
+	the folder is compared as the same directory on disk, both must exist*/
+	[[nodiscard]] ListFileCheck checkListFileToOpen(const std::filesystem::path& file, const std::filesystem::path& saveFolder);
 }

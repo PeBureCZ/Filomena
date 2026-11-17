@@ -50,8 +50,6 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 		return nullptr; //nothing saved yet -> caller keeps the empty list
 
 	auto root_opt = mjs::JsonParser::parse(path.wstring());
-
-	_ASSERT(root_opt);
 	if (!root_opt)
 		return nullptr;
 

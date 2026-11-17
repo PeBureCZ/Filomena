@@ -118,3 +118,33 @@ TEST(ListNameTest, FilePathRoundTripKeepsUtf8)
 	EXPECT_EQ(path.extension().wstring(), L".json");
 	EXPECT_EQ(getListNameFromPath(path), name);
 }
+
+TEST(ListNameTest, CheckListFileToOpen)
+{
+	const auto saveFolder = std::filesystem::temp_directory_path() / "Filomena_tests" / "CheckListFileToOpen" / "Saves";
+	const auto otherFolder = saveFolder.parent_path() / "Other";
+	std::error_code errorCode;
+	std::filesystem::remove_all(saveFolder.parent_path(), errorCode);
+	std::filesystem::create_directories(saveFolder);
+	std::filesystem::create_directories(otherFolder);
+
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"Účty.json", saveFolder), ListFileCheck::Valid);
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"2026.JSON", saveFolder), ListFileCheck::Valid);
+	//the same folder, other spelling
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L".." / L"Saves" / L"2026.json", saveFolder), ListFileCheck::Valid);
+	EXPECT_EQ(checkListFileToOpen(saveFolder.parent_path() / L"SAVES" / L"2026.json", saveFolder), ListFileCheck::Valid);
+
+	EXPECT_EQ(checkListFileToOpen(otherFolder / L"2026.json", saveFolder), ListFileCheck::OutsideSaveFolder);
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"Sub" / L"2026.json", saveFolder), ListFileCheck::OutsideSaveFolder); //missing subfolder
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"2026.json", saveFolder / L"Missing"), ListFileCheck::OutsideSaveFolder);
+
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"2026.txt", saveFolder), ListFileCheck::NotJsonFile);
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"2026", saveFolder), ListFileCheck::NotJsonFile);
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"2026.json.tmp", saveFolder), ListFileCheck::NotJsonFile);
+
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"Název delší než dvacet znaků.json", saveFolder), ListFileCheck::InvalidName);
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L"CON.json", saveFolder), ListFileCheck::InvalidName);
+	EXPECT_EQ(checkListFileToOpen(saveFolder / L" 2026.json", saveFolder), ListFileCheck::InvalidName);
+
+	std::filesystem::remove_all(saveFolder.parent_path(), errorCode);
+}

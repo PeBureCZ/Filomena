@@ -407,7 +407,7 @@ TEST_F(DataManagerTest, LoadInvalidJsonReturnsNull)
 {
 	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","sections":[{"val":)"));
 
-	EXPECT_EQ(DataManager::loadData(getSavePath()), nullptr); //Debug: _ASSERT hit (printed to stderr)
+	EXPECT_EQ(DataManager::loadData(getSavePath()), nullptr);
 }
 
 TEST_F(DataManagerTest, LoadSkipsSectionWithoutName)

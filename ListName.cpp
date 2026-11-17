@@ -120,4 +120,22 @@ namespace filomena
 		const std::u8string stem = path.stem().u8string();
 		return std::string(stem.begin(), stem.end());
 	}
+
+	ListFileCheck checkListFileToOpen(const std::filesystem::path& file, const std::filesystem::path& saveFolder)
+	{
+		//equivalent(): the same folder under another letter case / spelling is still the save folder
+		std::error_code errorCode;
+		if (!std::filesystem::equivalent(file.parent_path(), saveFolder, errorCode) || errorCode)
+			return ListFileCheck::OutsideSaveFolder;
+
+		std::wstring extension = file.extension().wstring();
+		std::ranges::transform(extension, extension.begin(), [](wchar_t character)
+			{
+				return (character >= L'A' && character <= L'Z') ? static_cast<wchar_t>(character - L'A' + L'a') : character;
+			});
+		if (extension != LIST_FILE_EXTENSION)
+			return ListFileCheck::NotJsonFile;
+
+		return isValidListName(getListNameFromPath(file)) ? ListFileCheck::Valid : ListFileCheck::InvalidName;
+	}
 }
