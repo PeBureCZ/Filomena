@@ -15,6 +15,10 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{6A1C2B7E-3F4D-4E8A-9B5C-1D2E3F4A5B6C}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SectionHandler.cpp">
@@ -151,5 +155,15 @@
     <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-window$(FilomenaSfmlSuffix)-3.dll" />
     <CopyFileToFolders Include="$(FilomenaSfmlBinDir)sfml-system$(FilomenaSfmlSuffix)-3.dll" />
     <CopyFileToFolders Include="$(FilomenaMjsDll)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="app.rc">
+      <Filter>Resources</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="assets\Gui\app.ico">
+      <Filter>Resources</Filter>
+    </Image>
   </ItemGroup>
 </Project>

@@ -186,6 +186,12 @@
     <ClInclude Include="ListName.h" />
     <ClInclude Include="OpenFileDialog.h" />
   </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="app.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="assets\Gui\app.ico" />
+  </ItemGroup>
   <Import Project="Filomena.Deploy.targets" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
