@@ -37,11 +37,21 @@ ListScreen::ListScreen(ListToOpen listToOpen)
 	bindEvent<OpenRenameListWindowEvent>([this](const OpenRenameListWindowEvent&) { onOpenRenameListWindow(); });
 	bindEvent<RenameListEvent>([this](const RenameListEvent& event) { onRenameList(event); });
 	bindEvent<LeaveListRequestEvent>([this](const LeaveListRequestEvent&) { onLeaveListRequest(); });
+	bindEvent<ShowInfoMessageEvent>([this](const ShowInfoMessageEvent& event) { showInfoMessage(event.m_header, event.m_text); });
 
 	//new elements are added by the handlers, here they only mark the list as changed
+	//(without the active parent the handler adds nothing and shows a message)
 	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent&) { m_hasUnsavedChanges = true; });
-	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent&) { m_hasUnsavedChanges = true; });
-	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent&) { m_hasUnsavedChanges = true; });
+	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent&)
+		{
+			if (Filomena::getSafeListData()->getActiveSection())
+				m_hasUnsavedChanges = true;
+		});
+	bindEvent<AcceptItemNameEvent>([this](const AcceptItemNameEvent&)
+		{
+			if (Filomena::getSafeListData()->getActiveCategory())
+				m_hasUnsavedChanges = true;
+		});
 }
 
 void ListScreen::initialize() noexcept

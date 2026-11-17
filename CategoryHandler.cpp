@@ -12,6 +12,15 @@
 
 constexpr int CATEGORY_MENU_HEIGHT = 36 + 10; //36 == img size, 10 == invis border size
 
+namespace
+{
+	//a category needs its section: no active section is a user error, not a bug
+	[[nodiscard]] ShowInfoMessageEvent createNoSectionMessage()
+	{
+		return ShowInfoMessageEvent(L"Kategorii nelze přidat", L"Nejdřív přidejte nebo vyberte sekci.");
+	}
+}
+
 CategoryHandler::CategoryHandler()
 	: MgeActor(FPoint())
 {
@@ -248,7 +257,6 @@ size_t CategoryHandler::getMaxCategoryCount() const
 void CategoryHandler::createNewCategory(const std::string& name, const std::string& iconName)
 {
 	auto listData = Filomena::getSafeListData();
-	_ASSERT(listData->getActiveSection());
 	if (auto activeSection = listData->getActiveSection())
 	{
 		auto category = std::make_shared<BudgetElement>(name, BudgetElement::ElementType::Category, iconName);
@@ -266,6 +274,12 @@ void CategoryHandler::displayArrowButtons(bool visible)
 
 void CategoryHandler::createCategoryWindow()
 {
+	if (!Filomena::getSafeListData()->getActiveSection())
+	{
+		sendEvent(createNoSectionMessage());
+		return;
+	}
+
 	auto newAddWindow = std::make_shared<AddCategoryWindow>();
 	m_categoryAddWindow = newAddWindow;
 	auto winParent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent());
@@ -283,14 +297,16 @@ void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategory
 		m_categoryAddWindow.reset(); //close window
 	}
 
-	auto listData = Filomena::getSafeListData();
-	_ASSERT(listData->getActiveSection());
-	if (auto activeSection = listData->getActiveSection())
+	//the section may have been deleted while the add window was open
+	if (!Filomena::getSafeListData()->getActiveSection())
 	{
-		createNewCategory(newCategoryName, iconName);
-		createCategoryButton(newCategoryName);
-		makeLayout();
+		sendEvent(createNoSectionMessage());
+		return;
 	}
+
+	createNewCategory(newCategoryName, iconName);
+	createCategoryButton(newCategoryName);
+	makeLayout();
 }
 
 void CategoryHandler::onCategoryButtonLmbClick(uintptr_t buttonId)

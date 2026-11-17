@@ -21,6 +21,15 @@
 constexpr std::string_view SUMA_TEXT = "Suma: ";
 constexpr unsigned int SUMA_TEXT_FONT_SIZE = 35;
 
+namespace
+{
+	//an item needs its category: no active category is a user error, not a bug
+	[[nodiscard]] ShowInfoMessageEvent createNoCategoryMessage()
+	{
+		return ShowInfoMessageEvent(L"Položku nelze přidat", L"Nejdřív přidejte nebo vyberte kategorii.");
+	}
+}
+
 ItemHandler::ItemHandler()
 	: MgeActor(FPoint())
 {
@@ -100,10 +109,17 @@ void ItemHandler::updateAllRows()
 
 void ItemHandler::createNewItem(const std::string& value, const std::string& iconName, const std::string& description, const std::string& unit)
 {
-	auto category = Filomena::getSafeListData()->getActiveCategory();
-	_ASSERT(m_itemSizer && !m_parentSizer.expired() && category);
-	if (!m_itemSizer || m_parentSizer.expired() || !category)
+	_ASSERT(m_itemSizer && !m_parentSizer.expired());
+	if (!m_itemSizer || m_parentSizer.expired())
 		return;
+
+	//the category may have been deleted while the add window was open
+	auto category = Filomena::getSafeListData()->getActiveCategory();
+	if (!category)
+	{
+		sendEvent(createNoCategoryMessage());
+		return;
+	}
 
 	auto item = std::make_shared<BudgetElement>(value, BudgetElement::ElementType::Item, iconName);
 	item->setDescription(description);
@@ -225,6 +241,12 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 
 void ItemHandler::createAddItemWindow()
 {
+	if (!Filomena::getSafeListData()->getActiveCategory())
+	{
+		sendEvent(createNoCategoryMessage());
+		return;
+	}
+
 	auto newAddWindow = std::make_shared<AddItemWindow>();
 	m_itemAddWindow = newAddWindow;
 	auto winParent = std::dynamic_pointer_cast<MgeWidget>(m_parentSizer.lock()->getMasterParent());

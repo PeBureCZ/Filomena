@@ -24,6 +24,19 @@ enum CustomEventType
     OpenMainScreen,
     OpenRenameListWindow,
     RenameList,
+    ShowInfoMessage,
+};
+
+//a handler asks ListScreen to show a "Rozumím" message (ListScreen keeps one message window at a time)
+struct ShowInfoMessageEvent
+{
+    ShowInfoMessageEvent(const std::wstring& header, const std::wstring& text)
+        : m_header(header), m_text(text)
+    {
+    }
+    MGE_EVENT_TYPE = ShowInfoMessage;
+    std::wstring m_header;
+    std::wstring m_text;
 };
 
 struct ItemButtonRmbClickEvent
