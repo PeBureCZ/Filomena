@@ -8,6 +8,7 @@
 #include "BudgetElement.h"
 #include "ListName.h"
 
+//.json tags
 constexpr std::string_view SECTIONS = "sections";
 constexpr std::string_view CATEGORIES = "categories";
 constexpr std::string_view IMAGE = "img";
@@ -17,6 +18,8 @@ constexpr std::string_view ITEMS = "items";
 constexpr std::string_view VALUE = "val";
 constexpr std::string_view SECTION_INDEX = "secIndx";
 constexpr std::string_view CATEGORY_INDEX = "catIndx";
+constexpr std::string_view ID = "id";
+constexpr std::string_view REFERENCE = "ref";
 constexpr std::wstring_view SAVE_FOLDER = L"Saves";
 constexpr std::wstring_view UNFINISHED_SAVE_EXTENSION = L".tmp";
 
@@ -78,6 +81,10 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 		{
 			//list name for the reader of the file; the app takes the name from the file name (a rename without a save leaves it outdated)
 		}
+		else if (key == ID && value.isString())
+		{
+			data->setListId(value.asString());
+		}
 		else if (key == SECTIONS && value.isArray())
 		{
 			for (const auto& sectionData : value.asArray())
@@ -88,6 +95,11 @@ std::shared_ptr<ListData> DataManager::loadData(const std::filesystem::path& pat
 			_ASSERT(false); //unhandled
 		}
 	}
+
+	//a missing / invalid / duplicate id gets a new one (written by the next save), then the references are linked by the ids
+	data->ensureUniqueIds();
+	data->resolveReferences();
+	data->recalculateValues(); //totals are not saved; unresolved references are broken here (ListScreen reports them)
 
 	auto& sections = data->getElements();
 	if (sections.empty())
@@ -135,13 +147,14 @@ void DataManager::loadSection(const mjs::JsonValue& sectionData, ListData& loade
 	if (!sectionData.isObject())
 		return;
 
-	auto name_opt = readString(sectionData, VALUE);
+	auto name_opt = readString(sectionData, DESCRIPTION);
 	_ASSERT(name_opt);
 	if (!name_opt)
 		return;
 
 	loadedListData.addSection(name_opt.value(), readIconName(sectionData));
 	auto& section = loadedListData.editElements().back();
+	section->setId(readString(sectionData, ID).value_or(std::string()));
 
 	for (const auto& [key, value] : sectionData.asObject())
 	{
@@ -150,7 +163,7 @@ void DataManager::loadSection(const mjs::JsonValue& sectionData, ListData& loade
 			for (const auto& categoryData : value.asArray())
 				loadCategory(categoryData, *section);
 		}
-		else if (key != VALUE && key != IMAGE)
+		else if (key != DESCRIPTION && key != IMAGE && key != ID)
 		{
 			_ASSERT(false); //unhandled
 		}
@@ -167,12 +180,13 @@ void DataManager::loadCategory(const mjs::JsonValue& categoryData, BudgetElement
 	if (!categoryData.isObject())
 		return;
 
-	auto name_opt = readString(categoryData, VALUE);
+	auto name_opt = readString(categoryData, DESCRIPTION);
 	_ASSERT(name_opt);
 	if (!name_opt)
 		return;
 
 	auto category = std::make_shared<BudgetElement>(name_opt.value(), BudgetElement::ElementType::Category, readIconName(categoryData));
+	category->setId(readString(categoryData, ID).value_or(std::string()));
 	for (const auto& [key, value] : categoryData.asObject())
 	{
 		if (key == ITEMS)
@@ -183,11 +197,7 @@ void DataManager::loadCategory(const mjs::JsonValue& categoryData, BudgetElement
 		{
 			//not supported yet
 		}
-		else if (key == DESCRIPTION)
-		{
-			_ASSERT(false); //category description is not supported
-		}
-		else if (key != VALUE) //value (name) is selected above to make sure it is present
+		else if (key != DESCRIPTION && key != ID) //description (name) and id are read above
 		{
 			_ASSERT(false); //unhandled
 		}
@@ -223,10 +233,14 @@ void DataManager::loadItem(const mjs::JsonValue& itemData, BudgetElement& catego
 	auto unit_opt = readString(itemData, UNIT);
 	if (unit_opt)
 		item->setUnit(unit_opt.value());
+	item->setId(readString(itemData, ID).value_or(std::string()));
+	auto reference_opt = readString(itemData, REFERENCE);
+	if (reference_opt && !reference_opt->empty())
+		item->setUnresolvedReferenceId(reference_opt.value()); //linked by ListData::resolveReferences()
 
 #ifdef _DEBUG
 	for (const auto& [key, value] : itemData.asObject())
-		_ASSERT(key == VALUE || key == IMAGE || key == DESCRIPTION || key == UNIT); //unhandled
+		_ASSERT(key == VALUE || key == IMAGE || key == DESCRIPTION || key == UNIT || key == ID || key == REFERENCE); //unhandled
 #endif
 
 	category.editElements().push_back(std::move(item));
@@ -238,6 +252,8 @@ bool DataManager::saveData(const std::filesystem::path& path)
 	mjs::JsonObject root;
 
 	root.pushValue(VALUE.data(), listData->getName());
+	if (!listData->getListId().empty()) //empty only for a list never recalculated (tests); the load assigns one
+		root.pushValue(ID.data(), listData->getListId());
 
 	mjs::JsonArray sections = buildSections(*listData);
 	if (!sections.getValues().empty())
@@ -281,7 +297,9 @@ mjs::JsonArray DataManager::buildSections(const ListData& listData)
 			continue;
 
 		mjs::JsonObject jsonSection;
-		jsonSection.pushValue(VALUE.data(), section->getValue());
+		jsonSection.pushValue(DESCRIPTION.data(), section->getDescription()); //name, always present
+		if (!section->getId().empty())
+			jsonSection.pushValue(ID.data(), section->getId());
 		if (!section->getIconName().empty()) //missing key == default icon
 			jsonSection.pushValue(IMAGE.data(), section->getIconName());
 
@@ -305,7 +323,9 @@ mjs::JsonArray DataManager::buildSections(const ListData& listData)
 mjs::JsonObject DataManager::buildCategory(const BudgetElement& category)
 {
 	mjs::JsonObject jsonCategory;
-	jsonCategory.pushValue(VALUE.data(), category.getValue());
+	jsonCategory.pushValue(DESCRIPTION.data(), category.getDescription()); //name, always present
+	if (!category.getId().empty())
+		jsonCategory.pushValue(ID.data(), category.getId());
 	if (!category.getIconName().empty()) //missing key == default icon
 		jsonCategory.pushValue(IMAGE.data(), category.getIconName());
 
@@ -317,7 +337,11 @@ mjs::JsonObject DataManager::buildCategory(const BudgetElement& category)
 			continue;
 
 		mjs::JsonObject jsonItem;
-		jsonItem.pushValue(VALUE.data(), item->getValue());
+		jsonItem.pushValue(VALUE.data(), item->getValue()); //with a reference: the referenced value (recalculated on load)
+		if (!item->getId().empty())
+			jsonItem.pushValue(ID.data(), item->getId());
+		if (item->hasReference()) //missing key == no reference
+			jsonItem.pushValue(REFERENCE.data(), item->getReferenceId());
 		if (!item->getIconName().empty()) //missing key == default icon
 			jsonItem.pushValue(IMAGE.data(), item->getIconName());
 		if (!item->getDescription().empty()) //missing key == empty description

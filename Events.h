@@ -25,18 +25,32 @@ enum CustomEventType
     OpenRenameListWindow,
     RenameList,
     ShowInfoMessage,
+    SetItemReference,
 };
 
 //a handler asks ListScreen to show a "Rozumím" message (ListScreen keeps one message window at a time)
 struct ShowInfoMessageEvent
 {
-    ShowInfoMessageEvent(const std::wstring& header, const std::wstring& text)
-        : m_header(header), m_text(text)
+    ShowInfoMessageEvent(const std::wstring& header, const std::wstring& text, const std::wstring& secondLine = std::wstring())
+        : m_header(header), m_text(text), m_secondLine(secondLine)
     {
     }
     MGE_EVENT_TYPE = ShowInfoMessage;
     std::wstring m_header;
     std::wstring m_text;
+    std::wstring m_secondLine; //empty == one line
+};
+
+//accepted in the item ReferenceWindow (already checked by ListData::checkItemReference()): ListScreen sets / removes the reference
+struct SetItemReferenceEvent
+{
+    SetItemReferenceEvent(std::weak_ptr<BudgetElement> item, const std::string& referenceId)
+        : m_item(std::move(item)), m_referenceId(referenceId)
+    {
+    }
+    MGE_EVENT_TYPE = SetItemReference;
+    std::weak_ptr<BudgetElement> m_item;
+    std::string m_referenceId; //empty == remove the reference
 };
 
 struct ItemButtonRmbClickEvent
@@ -68,9 +82,9 @@ struct EditElementEvent
     }
     MGE_EVENT_TYPE = EditElement;
     std::weak_ptr<BudgetElement> m_element;
-    std::string m_value; //utf8
+    std::string m_value; //utf8, empty for sections and categories
     std::string m_iconName;
-    std::string m_description; //utf8, empty for sections and categories
+    std::string m_description; //utf8, the name of a section / category
     std::string m_unit; //utf8, empty == no unit (always for sections and categories)
 };
 
@@ -109,38 +123,45 @@ struct RenameListEvent
     std::string m_name; //utf8
 };
 
+//add windows: m_id = the id the add window created (ListData::createUniqueId()), it may have been copied already
+
 struct AcceptSectionNameEvent
 {
-    AcceptSectionNameEvent(const std::string& sectionName_utf8, const std::string& iconName)
-        : m_sectionName(sectionName_utf8), m_iconName(iconName)
+    AcceptSectionNameEvent(const std::string& sectionName_utf8, const std::string& iconName, const std::string& id)
+        : m_sectionName(sectionName_utf8), m_iconName(iconName), m_id(id)
     {}
     MGE_EVENT_TYPE = AcceptSectionName;
     std::string m_sectionName; //utf8
     std::string m_iconName;
+    std::string m_id;
 };
 
 struct AcceptCategoryNameEvent
 {
-    AcceptCategoryNameEvent(const std::string& categoryName_utf8, const std::string& iconName)
-        : m_categoryName(categoryName_utf8), m_iconName(iconName)
+    AcceptCategoryNameEvent(const std::string& categoryName_utf8, const std::string& iconName, const std::string& id)
+        : m_categoryName(categoryName_utf8), m_iconName(iconName), m_id(id)
     {
     }
     MGE_EVENT_TYPE = AcceptCategoryName;
     std::string m_categoryName; //utf8
     std::string m_iconName;
+    std::string m_id;
 };
 
 struct AcceptItemNameEvent
 {
-    AcceptItemNameEvent(const std::string& itemName_utf8, const std::string& iconName, const std::string& description_utf8, const std::string& unit_utf8)
-        : m_itemName(itemName_utf8), m_iconName(iconName), m_description(description_utf8), m_unit(unit_utf8)
+    AcceptItemNameEvent(const std::string& itemName_utf8, const std::string& iconName, const std::string& description_utf8, const std::string& unit_utf8,
+        const std::string& id, const std::string& referenceId)
+        : m_itemName(itemName_utf8), m_iconName(iconName), m_description(description_utf8), m_unit(unit_utf8), m_id(id), m_referenceId(referenceId)
     {
     }
     MGE_EVENT_TYPE = AcceptItemName;
-    std::string m_itemName; //utf8
+    std::string m_itemName; //utf8 value, empty with a reference
     std::string m_iconName;
     std::string m_description; //utf8, may be empty
     std::string m_unit; //utf8, empty == no unit
+    std::string m_id;
+    std::string m_referenceId; //empty == no reference (checked by ListData::checkNewItemReference())
 };
 
 struct UpdateCategoriesEvent

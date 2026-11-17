@@ -238,6 +238,10 @@ void ItemRow::setItem(size_t indexInRow, const BudgetElement& item)
 	{
 		clearItemContent(*button);
 		buildItemContent(*button, item);
+		//buttons are reused for other items: always set the tint (white == the image as it is)
+		const MgeColor tint = item.hasReference() ? REFERENCED_ITEM_COLOR : WHITE_COLOR;
+		button->setColor(tint);
+		button->setHoveredColor(tint);
 	}
 }
 

@@ -40,3 +40,4 @@ constexpr inline MgeColor BUTTON_TEXT_COLOR = MgeColor(31, 42, 68);
 //editable texts (AddWindow fields, list name in the top bar): gray, blue while edited / hovered
 constexpr inline MgeColor INPUT_COLOR = MgeColor(248, 248, 248);
 constexpr inline MgeColor INPUT_UNDER_EDIT_COLOR = MgeColor(225, 232, 245);
+constexpr inline MgeColor REFERENCED_ITEM_COLOR = MgeColor(215, 245, 215); //tint of an item button whose value comes from a reference (light green)

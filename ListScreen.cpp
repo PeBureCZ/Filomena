@@ -17,6 +17,7 @@
 #include "ListData.h"
 #include "ListName.h"
 #include "Settings.h"
+#include "InfoMessage.h"
 
 namespace
 {
@@ -37,7 +38,8 @@ ListScreen::ListScreen(ListToOpen listToOpen)
 	bindEvent<OpenRenameListWindowEvent>([this](const OpenRenameListWindowEvent&) { onOpenRenameListWindow(); });
 	bindEvent<RenameListEvent>([this](const RenameListEvent& event) { onRenameList(event); });
 	bindEvent<LeaveListRequestEvent>([this](const LeaveListRequestEvent&) { onLeaveListRequest(); });
-	bindEvent<ShowInfoMessageEvent>([this](const ShowInfoMessageEvent& event) { showInfoMessage(event.m_header, event.m_text); });
+	bindEvent<ShowInfoMessageEvent>([this](const ShowInfoMessageEvent& event) { showInfoMessage(event.m_header, event.m_text, event.m_secondLine); });
+	bindEvent<SetItemReferenceEvent>([this](const SetItemReferenceEvent& event) { onSetItemReference(event); });
 
 	//new elements are added by the handlers, here they only mark the list as changed
 	//(without the active parent the handler adds nothing and shows a message)
@@ -74,6 +76,7 @@ void ListScreen::initialize() noexcept
 	//replaces a list left from the previous visit
 	ListData::loadList(m_listToOpen == ListToOpen::New ? createNewList() : loadLastList());
 	m_sections.updateListName();
+	showBrokenReferences(); //found while loading
 	if (!m_hasSaveFile)
 		return;
 
@@ -103,10 +106,12 @@ void ListScreen::onEditElement(const EditElementEvent& event)
 	if (!element)
 		return; //removed meanwhile
 
-	element->setValue(event.m_value);
+	if (!element->hasReference()) //a referenced value is not edited (the edit window sends it empty)
+		element->setValue(event.m_value);
 	element->setIconName(event.m_iconName);
 	element->setDescription(event.m_description);
 	element->setUnit(event.m_unit);
+	recalculateValues();
 	m_hasUnsavedChanges = true;
 	updateAllHandlers();
 }
@@ -146,6 +151,7 @@ void ListScreen::onDeleteElement(const DeleteElementEvent& event)
 		_ASSERT(false); //element is not in the list
 		return;
 	}
+	recalculateValues();
 	m_hasUnsavedChanges = true;
 	updateAllHandlers();
 }
@@ -170,6 +176,7 @@ std::shared_ptr<ListData> ListScreen::createNewList()
 {
 	auto newList = std::make_shared<ListData>();
 	newList->setName(filomena::getDefaultListName(DataManager::getSaveFolder()));
+	newList->recalculateValues();
 	return newList;
 }
 
@@ -276,12 +283,60 @@ void ListScreen::onRenameList(const RenameListEvent& event)
 	closeRenameWindow();
 }
 
-void ListScreen::showInfoMessage(const std::wstring& header, const std::wstring& text)
+void ListScreen::showInfoMessage(const std::wstring& header, const std::wstring& text, const std::wstring& secondLine)
 {
-	auto messageWindow = mge::createMessageWindow(header,
-		MgeMessageLabel{ text },
-		MgeMessageButton{ L"Rozumím", nullptr });
-	showMessageWindow(std::move(messageWindow));
+	showMessageWindow(filomena::createInfoMessage(header, { text, secondLine }));
+}
+
+void ListScreen::onSetItemReference(const SetItemReferenceEvent& event)
+{
+	auto item = event.m_item.lock();
+	if (!item)
+		return; //deleted meanwhile
+
+	auto listData = Filomena::getSafeListData();
+	const bool hadReference = item->hasReference();
+	switch (listData->setItemReference(item, event.m_referenceId))
+	{
+	case ListData::ReferenceResult::Set:
+		break;
+	case ListData::ReferenceResult::Cleared:
+		if (!hadReference)
+			return; //nothing changed
+		break;
+	case ListData::ReferenceResult::NotFound:
+	case ListData::ReferenceResult::Cyclic:
+		_ASSERT(false); //checked by the reference window; the list changed meanwhile
+		showInfoMessage(L"Neplatný odkaz", L"Odkaz „" + toWide(event.m_referenceId) + L"“ nelze použít.");
+		return;
+	}
+
+	recalculateValues();
+	m_hasUnsavedChanges = true;
+	updateAllHandlers();
+}
+
+void ListScreen::recalculateValues()
+{
+	Filomena::getSafeListData()->recalculateValues();
+	showBrokenReferences();
+}
+
+void ListScreen::showBrokenReferences()
+{
+	auto listData = Filomena::getSafeListData();
+	const auto brokenReferences = listData->takeBrokenReferences();
+	if (brokenReferences.empty())
+		return;
+
+	const auto& first = brokenReferences.front();
+	std::wstring place = L"List „" + toWide(listData->getName()) + L"“, sekce „" + toWide(first.m_sectionName)
+		+ L"“, kategorie „" + toWide(first.m_categoryName) + L"“, položka č. " + std::to_wstring(first.m_itemNumber) + L".";
+	if (brokenReferences.size() > 1)
+		place += L" Další neplatné odkazy: " + std::to_wstring(brokenReferences.size() - 1) + L".";
+
+	showInfoMessage(L"Neplatný odkaz",
+		L"Odkazovaný prvek „" + toWide(first.m_referenceId) + L"“ už neexistuje, odkaz byl zrušen a hodnota položky je 0.", place);
 }
 
 bool ListScreen::hasUnsavedChanges() const noexcept

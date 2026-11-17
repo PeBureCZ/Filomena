@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "BudgetElement.h"
+#include "Settings.h"
 
 namespace
 {
@@ -18,13 +19,30 @@ namespace
 
 //construction and getters / setters
 
-TEST(BudgetElement, ConstructorStoresValueTypeAndIcon)
+TEST(BudgetElement, ConstructorStoresSectionNameAsDescription)
 {
 	const BudgetElement section("Home", BudgetElement::ElementType::Section, "section_button");
 
-	EXPECT_EQ(section.getValue(), "Home");
+	EXPECT_EQ(section.getDescription(), "Home");
+	EXPECT_TRUE(section.getValue().empty());
 	EXPECT_EQ(section.getType(), BudgetElement::ElementType::Section);
 	EXPECT_EQ(section.getIconName(), "section_button");
+}
+
+TEST(BudgetElement, ConstructorStoresCategoryNameAsDescription)
+{
+	const BudgetElement category("Food", BudgetElement::ElementType::Category);
+
+	EXPECT_EQ(category.getDescription(), "Food");
+	EXPECT_TRUE(category.getValue().empty());
+}
+
+TEST(BudgetElement, ConstructorStoresItemValue)
+{
+	const BudgetElement item("12.5", BudgetElement::ElementType::Item);
+
+	EXPECT_EQ(item.getValue(), "12.5");
+	EXPECT_TRUE(item.getDescription().empty());
 }
 
 TEST(BudgetElement, EmptyIconNameMeansDefaultIcon)
@@ -224,7 +242,7 @@ TEST(BudgetElement, MoveConstructorKeepsChildrenAndActiveIndex)
 
 	BudgetElement moved(std::move(original));
 
-	EXPECT_EQ(moved.getValue(), "Food");
+	EXPECT_EQ(moved.getDescription(), "Food");
 	EXPECT_EQ(moved.getIconName(), "category_button");
 	EXPECT_EQ(moved.getElements().size(), 2);
 	EXPECT_EQ(moved.getActiveElementIndex(), std::optional<size_t>(1));
@@ -239,8 +257,73 @@ TEST(BudgetElement, MoveAssignmentKeepsChildrenAndActiveIndex)
 
 	target = std::move(original);
 
-	EXPECT_EQ(target.getValue(), "Food");
+	EXPECT_EQ(target.getDescription(), "Food");
 	EXPECT_EQ(target.getIconName(), "category_button");
 	EXPECT_EQ(target.getElements().size(), 2);
 	EXPECT_EQ(target.getActiveElementIndex(), std::optional<size_t>(1));
+}
+
+//totals (default settings: dot and comma, 2 decimals)
+
+class BudgetElementTotalTest : public ::testing::Test
+{
+protected:
+	void SetUp() override { Filomena::Settings::resetToDefaults(); }
+	void TearDown() override { Filomena::Settings::resetToDefaults(); }
+};
+
+TEST_F(BudgetElementTotalTest, CategoryValueIsSumOfItems)
+{
+	BudgetElement category("Food", BudgetElement::ElementType::Category);
+	addItems(category, { "10", "2,5", "0.25" });
+
+	EXPECT_DOUBLE_EQ(category.recalculateValue(), 12.75);
+	EXPECT_EQ(category.getValue(), "12,75");
+}
+
+TEST_F(BudgetElementTotalTest, EmptyCategoryValueIsZero)
+{
+	BudgetElement category("Food", BudgetElement::ElementType::Category);
+
+	EXPECT_DOUBLE_EQ(category.recalculateValue(), 0.0);
+	EXPECT_EQ(category.getValue(), "0");
+}
+
+TEST_F(BudgetElementTotalTest, NegativeAndEmptyItemValuesAreSummed)
+{
+	BudgetElement category("Food", BudgetElement::ElementType::Category);
+	addItems(category, { "10", "-15", "" });
+
+	EXPECT_DOUBLE_EQ(category.recalculateValue(), -5.0);
+	EXPECT_EQ(category.getValue(), "-5");
+}
+
+TEST_F(BudgetElementTotalTest, SectionValueIsSumOfCategories)
+{
+	BudgetElement section("Home", BudgetElement::ElementType::Section);
+	auto rent = std::make_shared<BudgetElement>("Rent", BudgetElement::ElementType::Category);
+	auto energy = std::make_shared<BudgetElement>("Energy", BudgetElement::ElementType::Category);
+	addItems(*rent, { "100" });
+	addItems(*energy, { "0,1", "0,2" });
+	section.editElements().push_back(rent);
+	section.editElements().push_back(energy);
+
+	EXPECT_DOUBLE_EQ(section.recalculateValue(), 100.3);
+	EXPECT_EQ(section.getValue(), "100,3");
+	EXPECT_EQ(rent->getValue(), "100");
+	EXPECT_EQ(energy->getValue(), "0,3"); //no floating point noise
+}
+
+TEST_F(BudgetElementTotalTest, ItemValueIsNotChangedByRecalculation)
+{
+	BudgetElement item("12,50", BudgetElement::ElementType::Item);
+
+	EXPECT_DOUBLE_EQ(item.recalculateValue(), 12.5);
+	EXPECT_EQ(item.getValue(), "12,50"); //typed text stays
+}
+
+TEST_F(BudgetElementTotalTest, TotalUsesMaxDecimalsSetting)
+{
+	EXPECT_EQ(filomena::formatTotalValue(1.0 / 3.0), "0,33");
+	EXPECT_EQ(filomena::formatTotalValue(2.0), "2");
 }

@@ -12,6 +12,7 @@
 #include "DataManager.h"
 #include "ListData.h"
 #include "ListName.h"
+#include "ReferenceId.h"
 
 namespace
 {
@@ -28,6 +29,14 @@ namespace
 		item->setDescription(description);
 		category.editElements().push_back(item);
 		return item;
+	}
+
+	size_t countSubstrings(std::string_view text, std::string_view part)
+	{
+		size_t count = 0;
+		for (size_t position = text.find(part); position != std::string_view::npos; position = text.find(part, position + part.size()))
+			++count;
+		return count;
 	}
 }
 
@@ -97,11 +106,11 @@ TEST_F(DataManagerTest, SaveAndLoadKeepsElementTree)
 	ASSERT_NE(loadedListData, nullptr);
 	ASSERT_EQ(loadedListData->getElements().size(), 1u);
 	const auto& loadedSection = loadedListData->getElements()[0];
-	EXPECT_EQ(loadedSection->getValue(), "Home");
+	EXPECT_EQ(loadedSection->getDescription(), "Home");
 	EXPECT_EQ(loadedSection->getIconName(), "section_button");
 	ASSERT_EQ(loadedSection->getElements().size(), 1u);
 	const auto& loadedCategory = loadedSection->getElements()[0];
-	EXPECT_EQ(loadedCategory->getValue(), "Food");
+	EXPECT_EQ(loadedCategory->getDescription(), "Food");
 	ASSERT_EQ(loadedCategory->getElements().size(), 1u);
 	const auto& loadedItem = loadedCategory->getElements()[0];
 	EXPECT_EQ(loadedItem->getValue(), "12.5");
@@ -128,12 +137,12 @@ TEST_F(DataManagerTest, SaveAndLoadKeepsOrder)
 	ASSERT_NE(loadedListData, nullptr);
 	const auto& sections = loadedListData->getElements();
 	ASSERT_EQ(sections.size(), 2);
-	EXPECT_EQ(sections[0]->getValue(), "Home");
-	EXPECT_EQ(sections[1]->getValue(), "Car");
+	EXPECT_EQ(sections[0]->getDescription(), "Home");
+	EXPECT_EQ(sections[1]->getDescription(), "Car");
 	const auto& categories = sections[0]->getElements();
 	ASSERT_EQ(categories.size(), 2);
-	EXPECT_EQ(categories[0]->getValue(), "Rent");
-	EXPECT_EQ(categories[1]->getValue(), "Energy");
+	EXPECT_EQ(categories[0]->getDescription(), "Rent");
+	EXPECT_EQ(categories[1]->getDescription(), "Energy");
 	const auto& items = categories[0]->getElements();
 	ASSERT_EQ(items.size(), 3);
 	EXPECT_EQ(items[0]->getValue(), "1");
@@ -159,9 +168,9 @@ TEST_F(DataManagerTest, SaveAndLoadKeepsUtf8Text)
 	ASSERT_NE(loadedListData, nullptr);
 	ASSERT_EQ(loadedListData->getElements().size(), 1);
 	const auto& loadedSection = loadedListData->getElements()[0];
-	EXPECT_EQ(loadedSection->getValue(), sectionName);
+	EXPECT_EQ(loadedSection->getDescription(), sectionName);
 	ASSERT_EQ(loadedSection->getElements().size(), 1);
-	EXPECT_EQ(loadedSection->getElements()[0]->getValue(), sectionName);
+	EXPECT_EQ(loadedSection->getElements()[0]->getDescription(), sectionName);
 	ASSERT_EQ(loadedSection->getElements()[0]->getElements().size(), 1);
 	EXPECT_EQ(loadedSection->getElements()[0]->getElements()[0]->getDescription(), description);
 }
@@ -241,7 +250,7 @@ TEST_F(DataManagerTest, EmptyArraysAreOmitted)
 	EXPECT_TRUE(loadedListData->getElements()[1]->getElements()[0]->getElements().empty());
 }
 
-TEST_F(DataManagerTest, EmptyDescriptionIsOmitted)
+TEST_F(DataManagerTest, EmptyItemDescriptionIsOmitted)
 {
 	auto listData = Filomena::getSafeListData();
 	ASSERT_NE(listData, nullptr);
@@ -252,7 +261,23 @@ TEST_F(DataManagerTest, EmptyDescriptionIsOmitted)
 
 	ASSERT_TRUE(DataManager::saveData(getSavePath()));
 
-	EXPECT_PRED_FORMAT2(::testing::IsNotSubstring, "\"dscr\"", readSaveFile());
+	EXPECT_EQ(countSubstrings(readSaveFile(), "\"dscr\""), 2u); //section + category name only
+}
+
+TEST_F(DataManagerTest, SectionAndCategoryNamesAreSavedAsDescription)
+{
+	auto listData = Filomena::getSafeListData();
+	ASSERT_NE(listData, nullptr);
+
+	listData->addSection("Home", "");
+	addCategory(*listData->editElements()[0], "Food");
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+
+	const auto content = readSaveFile();
+	EXPECT_PRED_FORMAT2(::testing::IsSubstring, "\"dscr\":\"Home\"", content);
+	EXPECT_PRED_FORMAT2(::testing::IsSubstring, "\"dscr\":\"Food\"", content);
+	EXPECT_EQ(countSubstrings(content, "\"val\""), 1u); //list name only
 }
 
 TEST_F(DataManagerTest, SaveAndLoadKeepsItemUnit)
@@ -327,7 +352,7 @@ TEST_F(DataManagerTest, SaveOverwritesExistingFile)
 
 	ASSERT_NE(loadedListData, nullptr);
 	ASSERT_EQ(loadedListData->getElements().size(), 1);
-	EXPECT_EQ(loadedListData->getElements()[0]->getValue(), "Second");
+	EXPECT_EQ(loadedListData->getElements()[0]->getDescription(), "Second");
 }
 
 //active indexes
@@ -355,7 +380,7 @@ TEST_F(DataManagerTest, ActiveSectionAndCategoryAreRestored)
 
 TEST_F(DataManagerTest, MissingSectionIndexActivatesLastSection)
 {
-	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","sections":[{"val":"Home"},{"val":"Car"}]})"));
+	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","sections":[{"dscr":"Home"},{"dscr":"Car"}]})"));
 
 	const auto loadedListData = DataManager::loadData(getSavePath());
 
@@ -365,7 +390,7 @@ TEST_F(DataManagerTest, MissingSectionIndexActivatesLastSection)
 
 TEST_F(DataManagerTest, OutOfRangeSectionIndexActivatesLastSection)
 {
-	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","secIndx":7,"sections":[{"val":"Home"},{"val":"Car"}]})"));
+	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","secIndx":7,"sections":[{"dscr":"Home"},{"dscr":"Car"}]})"));
 
 	const auto loadedListData = DataManager::loadData(getSavePath()); //Debug: _ASSERT hit (printed to stderr)
 
@@ -412,20 +437,20 @@ TEST_F(DataManagerTest, LoadInvalidJsonReturnsNull)
 
 TEST_F(DataManagerTest, LoadSkipsSectionWithoutName)
 {
-	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","sections":[{"img":"section_button"},{"val":"Car"}]})"));
+	ASSERT_TRUE(writeSaveFile(R"({"val":"2026","sections":[{"img":"section_button"},{"dscr":"Car"}]})"));
 
 	const auto loadedListData = DataManager::loadData(getSavePath()); //Debug: _ASSERT hit (printed to stderr)
 
 	ASSERT_NE(loadedListData, nullptr);
 	ASSERT_EQ(loadedListData->getElements().size(), 1);
-	EXPECT_EQ(loadedListData->getElements()[0]->getValue(), "Car");
+	EXPECT_EQ(loadedListData->getElements()[0]->getDescription(), "Car");
 }
 
 //list name == file name
 
 TEST_F(DataManagerTest, LoadTakesListNameFromFileName)
 {
-	ASSERT_TRUE(writeSaveFile(R"({"val":"Old name","sections":[{"val":"Home"}]})"));
+	ASSERT_TRUE(writeSaveFile(R"({"val":"Old name","sections":[{"dscr":"Home"}]})"));
 
 	const auto loadedListData = DataManager::loadData(getSavePath());
 
@@ -479,4 +504,120 @@ TEST_F(DataManagerTest, RenameListFileChangesLetterCase)
 	for (const auto& entry : std::filesystem::directory_iterator(getTestFolder()))
 		hasUpperCaseFile |= entry.path().filename() == L"SAVE.json";
 	EXPECT_TRUE(hasUpperCaseFile);
+}
+
+//totals
+
+TEST_F(DataManagerTest, LoadCalculatesTotals)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"save","sections":[{"dscr":"Home","categories":[{"dscr":"Food","items":[{"val":"10"},{"val":"2,5"}]}]}]})"));
+
+	const auto loadedListData = DataManager::loadData(getSavePath());
+
+	ASSERT_NE(loadedListData, nullptr);
+	ASSERT_EQ(loadedListData->getElements().size(), 1);
+	ASSERT_EQ(loadedListData->getElements()[0]->getElements().size(), 1);
+	EXPECT_EQ(loadedListData->getElements()[0]->getElements()[0]->getValue(), "12,5");
+	EXPECT_EQ(loadedListData->getElements()[0]->getValue(), "12,5");
+	EXPECT_EQ(loadedListData->getValue(), "12,5");
+}
+
+TEST_F(DataManagerTest, TotalsAreNotSaved)
+{
+	auto listData = Filomena::getSafeListData();
+	ASSERT_NE(listData, nullptr);
+
+	listData->addSection("Home", "");
+	auto category = addCategory(*listData->editElements()[0], "Food");
+	addItem(*category, "10");
+	listData->recalculateValues();
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+
+	EXPECT_EQ(countSubstrings(readSaveFile(), "\"val\""), 2u); //list name + item value
+}
+
+//ids and references
+
+TEST_F(DataManagerTest, SaveAndLoadKeepsIdsAndReferences)
+{
+	auto listData = Filomena::getSafeListData();
+	ASSERT_NE(listData, nullptr);
+
+	listData->addSection("Home", "");
+	auto rent = addCategory(*listData->editElements()[0], "Rent");
+	auto fuel = addCategory(*listData->editElements()[0], "Fuel");
+	addItem(*rent, "100");
+	auto referencingItem = addItem(*fuel, "1");
+	listData->recalculateValues();
+	ASSERT_EQ(listData->setItemReference(referencingItem, rent->getId()), ListData::ReferenceResult::Set);
+	listData->recalculateValues();
+	const std::string listId = listData->getListId();
+	const std::string sectionId = listData->getElements()[0]->getId();
+	const std::string rentId = rent->getId();
+	const std::string itemId = referencingItem->getId();
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+	const auto loadedListData = DataManager::loadData(getSavePath());
+
+	ASSERT_NE(loadedListData, nullptr);
+	EXPECT_EQ(loadedListData->getListId(), listId);
+	const auto& loadedSection = loadedListData->getElements()[0];
+	EXPECT_EQ(loadedSection->getId(), sectionId);
+	ASSERT_EQ(loadedSection->getElements().size(), 2u);
+	const auto& loadedRent = loadedSection->getElements()[0];
+	const auto& loadedItem = loadedSection->getElements()[1]->getElements()[0];
+	EXPECT_EQ(loadedRent->getId(), rentId);
+	EXPECT_EQ(loadedItem->getId(), itemId);
+	EXPECT_EQ(loadedItem->getReferenceId(), rentId);
+	EXPECT_EQ(loadedItem->getReferenceTarget(), loadedRent);
+	EXPECT_EQ(loadedItem->getValue(), "100");
+	EXPECT_EQ(loadedRent->getReferencingItems().size(), 1u);
+	EXPECT_TRUE(loadedListData->takeBrokenReferences().empty());
+}
+
+TEST_F(DataManagerTest, LoadAssignsMissingIds)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"save","sections":[{"dscr":"Home","categories":[{"dscr":"Food","items":[{"val":"10"}]}]}]})"));
+
+	const auto loadedListData = DataManager::loadData(getSavePath());
+
+	ASSERT_NE(loadedListData, nullptr);
+	EXPECT_TRUE(filomena::isValidReferenceId(loadedListData->getListId()));
+	const auto& section = loadedListData->getElements()[0];
+	EXPECT_TRUE(filomena::isValidReferenceId(section->getId()));
+	EXPECT_TRUE(filomena::isValidReferenceId(section->getElements()[0]->getId()));
+	EXPECT_TRUE(filomena::isValidReferenceId(section->getElements()[0]->getElements()[0]->getId()));
+}
+
+TEST_F(DataManagerTest, LoadBreaksUnknownReference)
+{
+	ASSERT_TRUE(writeSaveFile(R"({"val":"save","id":"list01","sections":[{"dscr":"Home","id":"sec001","categories":[{"dscr":"Food","id":"cat001","items":[{"val":"10","id":"itm001","ref":"zzzzzz"}]}]}]})"));
+
+	const auto loadedListData = DataManager::loadData(getSavePath());
+
+	ASSERT_NE(loadedListData, nullptr);
+	const auto& item = loadedListData->getElements()[0]->getElements()[0]->getElements()[0];
+	EXPECT_FALSE(item->hasReference());
+	EXPECT_EQ(item->getValue(), "0");
+	const auto broken = loadedListData->takeBrokenReferences();
+	ASSERT_EQ(broken.size(), 1u);
+	EXPECT_EQ(broken[0].m_categoryName, "Food");
+	EXPECT_EQ(broken[0].m_referenceId, "zzzzzz");
+}
+
+TEST_F(DataManagerTest, NoReferenceKeyWithoutReference)
+{
+	auto listData = Filomena::getSafeListData();
+	ASSERT_NE(listData, nullptr);
+
+	listData->addSection("Home", "");
+	auto category = addCategory(*listData->editElements()[0], "Food");
+	addItem(*category, "10");
+	listData->recalculateValues();
+
+	ASSERT_TRUE(DataManager::saveData(getSavePath()));
+
+	EXPECT_PRED_FORMAT2(::testing::IsNotSubstring, "\"ref\"", readSaveFile());
+	EXPECT_EQ(countSubstrings(readSaveFile(), "\"id\""), 4u); //list, section, category, item
 }

@@ -13,11 +13,18 @@
 #include "SelectIconWindow.h"
 #include "GlobalEvents.h"
 #include "ListName.h"
+#include "ListData.h"
+#include "BudgetElement.h"
+#include "MgeButton.h"
+#include "MgeMessageWindow.h"
+#include "ReferenceWindow.h"
+#include "InfoMessage.h"
 
 constexpr MgeColor LABEL_COLOR = MgeColor(120, 120, 120);
 
 constexpr int HEADER_HEIGHT_PXLS = 30;
 constexpr int LABEL_HEIGHT_PXLS = 20;
+constexpr float REFERENCE_BUTTON_GAP_PXLS = 10.f; //between the reference and the accept button
 
 namespace
 {
@@ -40,6 +47,12 @@ namespace
 	{
 		return unit.empty() ? std::string(NO_UNIT_TEXT) : unit;
 	}
+}
+
+std::string filomena::getReferencedValue(const std::string& id)
+{
+	auto target = Filomena::getSafeListData()->findElementById(id);
+	return target ? target->getValue() : std::string();
 }
 
 AddWindow::AddWindow(const ISize& size)
@@ -79,6 +92,17 @@ void AddWindow::initialize() noexcept
 	auto acceptButton = createImageButton("accept", FPoint(-5.f, -5.f), GuiAlign::BottomRight);
 	acceptButton->setOnLMBClick([this]() { onAcceptClick(); });
 
+	if (hasReferenceButton())
+	{
+		//left of the accept button with a small gap, centered to it vertically
+		auto referenceButton = createImageButton("ref_button_s", FPoint(), GuiAlign::BottomRight);
+		const ISize acceptSize = acceptButton->getSize();
+		const ISize referenceSize = referenceButton->getSize();
+		referenceButton->setRelativePosition(FPoint(-(5.f + acceptSize.width + REFERENCE_BUTTON_GAP_PXLS),
+			-(5.f + static_cast<float>(acceptSize.height - referenceSize.height) / 2.f)));
+		referenceButton->setOnLMBClick([this]() { openReferenceWindow(); });
+	}
+
 	const float labelY = static_cast<float>(HEADER_HEIGHT_PXLS + MARGIN_PXLS);
 	const float fieldY = labelY + LABEL_HEIGHT_PXLS;
 	const int fieldsX = (hasIcon()) ? MARGIN_PXLS + ICON_SIZE_PXLS + MARGIN_PXLS : MARGIN_PXLS;
@@ -104,8 +128,10 @@ void AddWindow::initialize() noexcept
 	}
 
 	createLabel(FPoint(static_cast<float>(nameX), labelY), getNameLabelText());
-	m_textFrame = createInputField(FPoint(static_cast<float>(nameX), fieldY), ISize(nameWidth, ICON_SIZE_PXLS),
-		INPUT_TEXT_SIZE_PXLS, GuiAlign::BottomCenter, m_initialText);
+	m_nameFieldPosition = FPoint(static_cast<float>(nameX), fieldY);
+	m_nameFieldSize = ISize(nameWidth, ICON_SIZE_PXLS);
+	m_nameTextSize = INPUT_TEXT_SIZE_PXLS;
+	m_textFrame = createInputField(m_nameFieldPosition, m_nameFieldSize, INPUT_TEXT_SIZE_PXLS, GuiAlign::MiddleCenter, m_initialText);
 	m_textFrame->addInputRule(mge::inputRules::maxLength(NAME_MAX_LENGTH)); //item windows replace it by setValueNumberRule()
 
 	if (hasUnit())
@@ -157,14 +183,6 @@ void AddWindow::setIcon(const std::string& iconName)
 
 void AddWindow::openSelectIconWindow()
 {
-	if (!m_selectIconWindow.expired())
-		return;
-
-	auto parent = std::dynamic_pointer_cast<MgeWidget>(getParent());
-	_ASSERT(parent);
-	if (!parent)
-		return;
-
 	SelectIconWindow::IconSelectedCallback onIconSelected;
 	if (canChangeIcon())
 	{
@@ -176,22 +194,99 @@ void AddWindow::openSelectIconWindow()
 			};
 	}
 
+	openCoveringWindow(std::make_shared<SelectIconWindow>(getId(), std::move(onIconSelected)));
+}
+
+void AddWindow::openCoveringWindow(std::shared_ptr<MgeWindow> window)
+{
+	_ASSERT(window);
+	if (!window || m_coveringWindowId != 0)
+		return;
+
+	auto parent = std::dynamic_pointer_cast<MgeWidget>(getParent());
+	_ASSERT(parent);
+	if (!parent)
+		return;
+
 	//sibling of this window: windows are closed (removed) only as children of the screen
-	auto selectIconWindow = std::make_shared<SelectIconWindow>(getId(), std::move(onIconSelected));
-	m_selectIconWindow = selectIconWindow;
-	m_selectIconWindowId = selectIconWindow->getId();
-	parent->addWidget(std::move(selectIconWindow));
+	m_coveringWindowId = window->getId();
+	parent->addWidget(std::move(window));
 	setIsVisible(false);
+}
+
+void AddWindow::setValueLocked(bool locked, const std::string& shownValue_utf8)
+{
+	_ASSERT(m_textFrame && m_windowBackground);
+	if (!m_textFrame || !m_windowBackground)
+		return;
+
+	m_lockedValueText = locked ? shownValue_utf8 : std::string();
+	if (locked == m_isValueLocked)
+	{
+		updateLockedValueText(); //another reference, another value
+		return;
+	}
+
+	m_isValueLocked = locked;
+	if (locked)
+	{
+		m_textFrame->clear();
+		m_textFrame->setEditable(false);
+		//over the empty field (created later == drawn and hit-tested above it): shows the referenced value, a click explains why it is locked
+		m_valueLockButton = mge::createButton(m_nameFieldPosition, m_nameFieldSize, GraphicItemLayer::WINDOW_LAYER);
+		m_valueLockButton->setButtonColors(REFERENCED_ITEM_COLOR, REFERENCED_ITEM_COLOR, REFERENCED_ITEM_COLOR, REFERENCED_ITEM_COLOR, REFERENCED_ITEM_COLOR);
+		m_valueLockButton->setOnLMBClick([this]() { showLockedValueMessage(); });
+		m_windowBackground->addWidget(m_valueLockButton);
+		if (!getIsVisible()) //locked while a covering window hides this one
+			m_valueLockButton->setIsVisible(false);
+		updateLockedValueText();
+	}
+	else
+	{
+		m_windowBackground->removeChildFromWidget(std::move(m_valueLockButton));
+		m_valueLockButton.reset();
+		m_textFrame->setEditable(true);
+		if (getIsVisible())
+			m_textFrame->requestFocus();
+	}
+	layout();
+}
+
+void AddWindow::updateLockedValueText()
+{
+	//a button text is a new graphic in the button's layer: created only while this window is shown (it would be drawn over a covering window)
+	if (!m_valueLockButton || !getIsVisible())
+		return;
+	m_valueLockButton->setButtonText(m_lockedValueText, m_nameTextSize, GuiAlign::MiddleCenter);
+}
+
+void AddWindow::setNameFieldText(const std::string& text_utf8)
+{
+	_ASSERT(m_textFrame);
+	if (!m_textFrame)
+		return;
+	m_textFrame->clear();
+	if (!text_utf8.empty())
+		m_textFrame->addTextLine(text_utf8, m_nameTextSize, MgeColor());
+	m_textFrame->setTextsAlign(GuiAlign::MiddleCenter);
+}
+
+void AddWindow::showLockedValueMessage()
+{
+	openCoveringWindow(filomena::createInfoMessage(L"Hodnota z odkazu", {
+		L"Hodnota položky se přebírá z odkazovaného prvku a nelze ji upravit.",
+		L"Odkaz zrušíte v okně odkazu smazáním ID odkazu." }));
 }
 
 void AddWindow::onWindowClosed(const CloseMgeWindowEvent& event)
 {
-	if (m_selectIconWindowId == 0 || event.m_widgetId != m_selectIconWindowId)
+	if (m_coveringWindowId == 0 || event.m_widgetId != m_coveringWindowId)
 		return;
 
-	m_selectIconWindowId = 0;
+	m_coveringWindowId = 0;
 	setIsVisible(true);
-	if (m_textFrame)
+	updateLockedValueText(); //may have changed while hidden
+	if (m_textFrame && !m_isValueLocked)
 		m_textFrame->requestFocus();
 }
 
@@ -333,6 +428,12 @@ void AddWindow::clearFieldTexts()
 
 void AddWindow::onAcceptClick()
 {
+	if (m_isValueLocked)
+	{
+		onAccept(std::string(), m_iconName, getFieldText(m_descriptionFrame)); //the value comes from the reference
+		return;
+	}
+
 	const std::string text = m_isNumberField
 		? completeNumber(getFieldText(m_textFrame))
 		: getFieldText(m_textFrame);
@@ -363,7 +464,7 @@ std::string AddWindow::getFieldText(const std::shared_ptr<MgeTextFrame>& textFra
 
 void AddSectionWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& /*description - not yet*/)
 {
-	sendEvent(AcceptSectionNameEvent{ text, iconName });
+	sendEvent(AcceptSectionNameEvent{ text, iconName, m_newId });
 }
 
 std::wstring AddSectionWindow::getHeaderText() const
@@ -371,14 +472,24 @@ std::wstring AddSectionWindow::getHeaderText() const
 	return L"Přidat sekci";
 }
 
+void AddSectionWindow::openReferenceWindow()
+{
+	openCoveringWindow(std::make_shared<ReferenceWindow>(getId(), L"Odkaz na novou sekci", m_newId, std::nullopt));
+}
+
 void AddCategoryWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& /*description - not yet*/)
 {
-	sendEvent(AcceptCategoryNameEvent{ text, iconName });
+	sendEvent(AcceptCategoryNameEvent{ text, iconName, m_newId });
 }
 
 std::wstring AddCategoryWindow::getHeaderText() const
 {
 	return L"Přidat kategorii";
+}
+
+void AddCategoryWindow::openReferenceWindow()
+{
+	openCoveringWindow(std::make_shared<ReferenceWindow>(getId(), L"Odkaz na novou kategorii", m_newId, std::nullopt));
 }
 
 AddItemWindow::AddItemWindow(const ISize& size)
@@ -394,8 +505,33 @@ void AddItemWindow::initialize() noexcept
 
 void AddItemWindow::onAccept(const std::string& text, const std::string& iconName, const std::string& description)
 {
-	sendEvent(AcceptItemNameEvent{ text, iconName, description, getSelectedUnit() });
-	clearFieldTexts(); //window stays open for the next item
+	sendEvent(AcceptItemNameEvent{ text, iconName, description, getSelectedUnit(), m_newId, m_referenceId });
+
+	//window stays open for the next item: a new id (the sent item is not in the list yet), no reference
+	const std::string sentId = m_newId;
+	do
+	{
+		m_newId = Filomena::getSafeListData()->createUniqueId();
+	} while (m_newId == sentId);
+	m_referenceId.clear();
+	setValueLocked(false);
+	clearFieldTexts();
+}
+
+void AddItemWindow::openReferenceWindow()
+{
+	std::weak_ptr<AddItemWindow> self = std::dynamic_pointer_cast<AddItemWindow>(getSelfPtr());
+	auto checkReference = [](const std::string& referenceId) { return Filomena::getSafeListData()->checkNewItemReference(referenceId); };
+	auto onAccepted = [self](const std::string& referenceId)
+		{
+			auto window = self.lock();
+			if (!window)
+				return;
+			window->m_referenceId = referenceId;
+			window->setValueLocked(!referenceId.empty(), filomena::getReferencedValue(referenceId));
+		};
+	openCoveringWindow(std::make_shared<ReferenceWindow>(getId(), m_newId, m_referenceId, std::nullopt,
+		std::move(checkReference), std::move(onAccepted)));
 }
 
 std::wstring AddItemWindow::getHeaderText() const
@@ -435,4 +571,10 @@ void RenameListWindow::onAccept(const std::string& text, const std::string& /*ic
 std::wstring RenameListWindow::getHeaderText() const
 {
 	return L"Přejmenovat list";
+}
+
+void RenameListWindow::openReferenceWindow()
+{
+	//the list total can only be referenced from another list (not supported yet): no referencing count
+	openCoveringWindow(std::make_shared<ReferenceWindow>(getId(), L"Odkaz na list", Filomena::getSafeListData()->getListId(), std::nullopt));
 }

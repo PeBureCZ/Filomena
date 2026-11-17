@@ -43,14 +43,14 @@ private:
 	void createArrowButton(bool leftArrow);
 	void createSectionWindow();
 	void createSectionButton(const std::string& name);
-	void createNewSection(const std::string& name, const std::string& iconName); //name is value
+	void createNewSection(const std::string& name, const std::string& iconName, const std::string& id); //name is value
 	void makeLayout();
 
 	void onRightArrowClick();
 	void onLeftArrowClick();
 	void onSectionButtonClick(uintptr_t buttonId);
 	void onSectionButtonRmbClick(uintptr_t buttonId);
-	void onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName);
+	void onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName, const std::string& id);
 	void resetActiveButton();
 
 	[[nodiscard]] ISize getMaxSectionSize() const;

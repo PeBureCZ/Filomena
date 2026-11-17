@@ -13,6 +13,7 @@
 #include "ListName.h"
 #include "OpenFileDialog.h"
 #include "Settings.h"
+#include "InfoMessage.h"
 
 namespace
 {
@@ -128,9 +129,7 @@ void MainScreen::showInfoMessage(const std::wstring& header, const std::wstring&
 	if (auto previousWindow = m_messageWindow.lock())
 		previousWindow->closeWindow();
 
-	auto messageWindow = mge::createMessageWindow(header,
-		MgeMessageLabel{ text },
-		MgeMessageButton{ L"Rozumím", nullptr });
+	auto messageWindow = filomena::createInfoMessage(header, { text });
 	m_messageWindow = messageWindow;
 	addWidget(std::move(messageWindow));
 }

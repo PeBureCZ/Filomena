@@ -25,7 +25,7 @@ SectionHandler::SectionHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
-	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent& event) { onAcceptCreateSectionEvent(event.m_sectionName, event.m_iconName); });
+	bindEvent<AcceptSectionNameEvent>([this](const AcceptSectionNameEvent& event) { onAcceptCreateSectionEvent(event.m_sectionName, event.m_iconName, event.m_id); });
 }
 
 void SectionHandler::addTopBar(std::shared_ptr<MgeSizer> mainScreenSizer)
@@ -216,9 +216,12 @@ void SectionHandler::createSectionButton(const std::string& name)
 	m_sectionSizer->addWidget(invisFrameAroundButton);
 }
 
-void SectionHandler::createNewSection(const std::string& name, const std::string& iconName)
+void SectionHandler::createNewSection(const std::string& name, const std::string& iconName, const std::string& id)
 {
-	Filomena::getSafeListData()->addSection(name, iconName);
+	auto listData = Filomena::getSafeListData();
+	listData->addSection(name, iconName);
+	listData->editElements().back()->setId(id); //created by the add window (may be copied already), kept when unique
+	listData->recalculateValues(); //the new section gets its total (0)
 }
 
 void SectionHandler::makeLayout()
@@ -304,7 +307,7 @@ void SectionHandler::updateAllSectionButtons()
 
 		if (auto but = m_sectionGuiElements[buttonIndex].button.lock())
 		{
-			but->setButtonText(section->getValue());
+			but->setButtonText(section->getDescription());
 			but->setMaxSize(maxSectionElementSize);
 		}
 	}
@@ -368,7 +371,7 @@ void SectionHandler::onSectionButtonRmbClick(uintptr_t buttonId)
 		sendEvent(OpenEditWindowEvent(sections[sectionIndex]));
 }
 
-void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName)
+void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionName, const std::string& iconName, const std::string& id)
 {
 	_ASSERT(newSectionName.size() > 0);
 
@@ -377,7 +380,7 @@ void SectionHandler::onAcceptCreateSectionEvent(const std::string& newSectionNam
 		m_sectionAddWindow.lock()->closeWindow();
 		m_sectionAddWindow.reset(); //close window
 	}
-	createNewSection(newSectionName, iconName);
+	createNewSection(newSectionName, iconName, id);
 	createSectionButton(newSectionName);
 	makeLayout();
 }

@@ -34,7 +34,7 @@ private:
 	void onResize();
 	void makeLayout();
 
-	void createNewItem(const std::string& value, const std::string& iconName, const std::string& description, const std::string& unit);
+	void createNewItem(const AcceptItemNameEvent& event);
 	void clearAllItems();
 	void displayArrowButtons(bool visible);
 	void createAddItemWindow();
@@ -44,7 +44,8 @@ private:
 	/**empty row, or a row with one (empty) item button; the button content is set by setItemValues()*/
 	std::shared_ptr<ItemRow> createNewRow(bool withItemButton);
 
-	void recalculateItemsValue();
+	/**the stored total (value) of the active category*/
+	void updateSumText();
 
 	[[nodiscard]] size_t getMaxItemsInRow() const;
 	[[nodiscard]] size_t getMaxRow() const;

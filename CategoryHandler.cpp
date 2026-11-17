@@ -25,7 +25,7 @@ CategoryHandler::CategoryHandler()
 	: MgeActor(FPoint())
 {
 	bindEvent<ResizeWindowEvent>([this](const ResizeWindowEvent&) { onResize(); });
-	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName, event.m_iconName); }); 
+	bindEvent<AcceptCategoryNameEvent>([this](const AcceptCategoryNameEvent& event) { onAcceptCreateCategoryEvent(event.m_categoryName, event.m_iconName, event.m_id); }); 
 	bindEvent<UpdateCategoriesEvent>([this](const UpdateCategoriesEvent&) { updateAllCategoryButtons(); });
 }
 
@@ -78,11 +78,9 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	leftBar->addWidget(m_categorySizer);
 
 	auto addButton = filomena::createStyledButton("plus_button_s");
-	auto addRefButton = filomena::createStyledButton("ref_button_s");
 	m_arrowUpBut = filomena::createStyledButton("arrow_u");
 	m_arrowDownBut = filomena::createStyledButton("arrow_d");
-	_ASSERT(addButton->getSize() == addRefButton->getSize() && addRefButton->getSize() == m_arrowUpBut->getSize()
-		&& addRefButton->getSize() == m_arrowDownBut->getSize());
+	_ASSERT(addButton->getSize() == m_arrowUpBut->getSize() && addButton->getSize() == m_arrowDownBut->getSize());
 	auto butSize = addButton->getSize();
 	auto borderSize = ISize(butSize.width + 10, butSize.height + 10);
 	_ASSERT(borderSize.height == CATEGORY_MENU_HEIGHT);
@@ -101,7 +99,7 @@ void CategoryHandler::addLeftCategoryBar(std::shared_ptr<MgeSizer> contentPanelS
 	m_arrowDownBut->setIsVisible(false);
 	m_arrowDownBut->setOnLMBClick([this]() { onDownArrowClick(); });
 
-	for (const auto& menuButton : { addButton, addRefButton, m_arrowUpBut, m_arrowDownBut })
+	for (const auto& menuButton : { addButton, m_arrowUpBut, m_arrowDownBut })
 	{
 		auto menuButtonFrame = filomena::createButtonFrame(menuButton, borderSize);
 		menuButtonFrame->setMaxSize(borderSize);
@@ -196,7 +194,7 @@ void CategoryHandler::updateAllCategoryButtons()
 			if (auto but = m_categoryGuiElements[buttonIndex].button.lock())
 			{
 				but->setMaxSize(maxCategoryElementSize);
-				but->setButtonText(section->getValue());
+				but->setButtonText(section->getDescription());
 			}
 		}
 	}
@@ -254,13 +252,15 @@ size_t CategoryHandler::getMaxCategoryCount() const
 	return (std::max)(0, (size.height - CATEGORY_MENU_HEIGHT) / CATEGORY_SIZE.height);
 }
 
-void CategoryHandler::createNewCategory(const std::string& name, const std::string& iconName)
+void CategoryHandler::createNewCategory(const std::string& name, const std::string& iconName, const std::string& id)
 {
 	auto listData = Filomena::getSafeListData();
 	if (auto activeSection = listData->getActiveSection())
 	{
 		auto category = std::make_shared<BudgetElement>(name, BudgetElement::ElementType::Category, iconName);
+		category->setId(id); //created by the add window (may be copied already), kept when unique
 		activeSection->editElements().push_back(std::move(category));
+		listData->recalculateValues(); //the new category gets its total (0)
 	}
 }
 
@@ -288,7 +288,7 @@ void CategoryHandler::createCategoryWindow()
 		winParent->addWidget(std::move(newAddWindow));
 }
 
-void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategoryName, const std::string& iconName)
+void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategoryName, const std::string& iconName, const std::string& id)
 {
 	_ASSERT(newCategoryName.size() > 0);
 	if (!m_categoryAddWindow.expired())
@@ -304,7 +304,7 @@ void CategoryHandler::onAcceptCreateCategoryEvent(const std::string& newCategory
 		return;
 	}
 
-	createNewCategory(newCategoryName, iconName);
+	createNewCategory(newCategoryName, iconName, id);
 	createCategoryButton(newCategoryName);
 	makeLayout();
 }

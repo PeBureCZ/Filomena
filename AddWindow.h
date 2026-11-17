@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Events.h"
+#include "ListData.h"
 #include "MgeTextInputRules.h"
 
 namespace AddWindowConstants
@@ -31,6 +32,12 @@ namespace AddWindowConstants
 
     constexpr size_t NAME_MAX_LENGTH = 14; //section / category name, INPUT_TEXT_SIZE_PXLS in a ~410 px field
     constexpr size_t DESCRIPTION_MAX_LENGTH = 18; //item description, DESCRIPTION_TEXT_SIZE_PXLS in a ~360 px field
+}
+
+namespace filomena
+{
+	/**current value text of the element with the id in the active list (what a reference to it shows), empty when none*/
+	[[nodiscard]] std::string getReferencedValue(const std::string& id);
 }
 
 class MgeTextFrame;
@@ -60,6 +67,18 @@ protected:
 	[[nodiscard]] virtual bool canChangeIcon() const noexcept { return false; }
 	/**false: no icon button, the name field starts at the left margin*/
 	[[nodiscard]] virtual bool hasIcon() const noexcept { return true; }
+	/**reference button left of the accept button (edit windows), a click calls openReferenceWindow()*/
+	[[nodiscard]] virtual bool hasReferenceButton() const noexcept { return false; }
+	virtual void openReferenceWindow() {}
+
+	/**adds the window (icon picker, reference window, message) as a sibling and hides this one until it closes
+	(this window's texts would be drawn over it); nothing when one is already open*/
+	void openCoveringWindow(std::shared_ptr<MgeWindow> window);
+	/**value of an item with a reference: the value field is not editable, covered by a REFERENCED_ITEM_COLOR button showing shownValue
+	(the referenced value), a click on it explains why; an accept then sends an empty text; only after initialize()*/
+	void setValueLocked(bool locked, const std::string& shownValue_utf8 = std::string());
+	/**replaces the text of the name / value field, only after initialize()*/
+	void setNameFieldText(const std::string& text_utf8);
 
     void clearFieldTexts();
     /**prefills the input fields and the icon, must be called before initialize()*/
@@ -82,9 +101,14 @@ private:
     std::shared_ptr<MgeTextFrame> m_descriptionFrame;
     std::shared_ptr<MgeButton> m_iconButton;
     std::shared_ptr<MgeRollMenu> m_unitMenu;
-	std::weak_ptr<SelectIconWindow> m_selectIconWindow;
-	uintptr_t m_selectIconWindowId = 0; //0 == no picker opened yet
+	uintptr_t m_coveringWindowId = 0; //0 == none open (openCoveringWindow())
 	FPoint m_iconButtonPosition;
+	FPoint m_nameFieldPosition;
+	ISize m_nameFieldSize;
+	unsigned int m_nameTextSize = 0;
+	std::shared_ptr<MgeButton> m_valueLockButton; //over the hidden name field while the value is locked
+	bool m_isValueLocked = false;
+	std::string m_lockedValueText; //shown on m_valueLockButton
     std::optional<std::string> m_selectedUnit_opt; //nullopt == not chosen yet (unit menu starts with Settings::getDefaultUnit()), empty == no unit
     mge::Frame m_windowBackground;
     std::string m_iconName;
@@ -95,8 +119,10 @@ private:
     void createIconButton();
 	/**replaces the icon (empty == default icon) and its button*/
 	void setIcon(const std::string& iconName);
-	/**hides this window while the picker is open (its texts / unit menu have a higher z than the picker)*/
 	void openSelectIconWindow();
+	void showLockedValueMessage();
+	/**puts m_lockedValueText on the lock button (only while this window is shown)*/
+	void updateLockedValueText();
 	void onWindowClosed(const CloseMgeWindowEvent& event);
     void createUnitMenu(const FPoint& position);
     /**shows the unit in the menu's main button and closes the menu*/
@@ -117,6 +143,12 @@ public:
 protected:
     void onAccept(const std::string& text, const std::string& iconName, const std::string& description) override;
     [[nodiscard]] std::wstring getHeaderText() const override;
+	[[nodiscard]] bool hasReferenceButton() const noexcept override { return true; }
+	/**offers the id the new section will get*/
+	void openReferenceWindow() override;
+
+private:
+	std::string m_newId = Filomena::getSafeListData()->createUniqueId();
 };
 
 class AddCategoryWindow : public AddWindow
@@ -127,6 +159,12 @@ public:
 protected:
     void onAccept(const std::string& text, const std::string& iconName, const std::string& description) override;
     [[nodiscard]] std::wstring getHeaderText() const override;
+	[[nodiscard]] bool hasReferenceButton() const noexcept override { return true; }
+	/**offers the id the new category will get*/
+	void openReferenceWindow() override;
+
+private:
+	std::string m_newId = Filomena::getSafeListData()->createUniqueId();
 };
 
 class AddItemWindow : public AddWindow
@@ -142,6 +180,12 @@ protected:
     [[nodiscard]] bool hasDescription() const noexcept override { return true; }
     [[nodiscard]] bool hasUnit() const noexcept override { return true; }
 	[[nodiscard]] bool canChangeIcon() const noexcept override { return true; }
+	[[nodiscard]] bool hasReferenceButton() const noexcept override { return true; }
+	void openReferenceWindow() override;
+
+private:
+	std::string m_newId = Filomena::getSafeListData()->createUniqueId();
+	std::string m_referenceId; //empty == no reference
 };
 
 //renames the list (== its save file), opened by a click on the list name in the top bar; only the name field
@@ -156,4 +200,7 @@ protected:
 	void onAccept(const std::string& text, const std::string& iconName, const std::string& description) override;
 	[[nodiscard]] std::wstring getHeaderText() const override;
 	[[nodiscard]] bool hasIcon() const noexcept override { return false; }
+	[[nodiscard]] bool hasReferenceButton() const noexcept override { return true; }
+	/**offers the list id (ReferenceWindow, offer variant)*/
+	void openReferenceWindow() override;
 };

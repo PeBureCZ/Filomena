@@ -162,6 +162,9 @@
     <ClCompile Include="IconFiles.cpp" />
     <ClCompile Include="ListName.cpp" />
     <ClCompile Include="OpenFileDialog.cpp" />
+    <ClCompile Include="InfoMessage.cpp" />
+    <ClCompile Include="ReferenceId.cpp" />
+    <ClCompile Include="ReferenceWindow.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AddWindow.h" />
@@ -185,6 +188,9 @@
     <ClInclude Include="IconFiles.h" />
     <ClInclude Include="ListName.h" />
     <ClInclude Include="OpenFileDialog.h" />
+    <ClInclude Include="InfoMessage.h" />
+    <ClInclude Include="ReferenceId.h" />
+    <ClInclude Include="ReferenceWindow.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="app.rc" />

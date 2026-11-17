@@ -52,7 +52,10 @@ private:
 	[[nodiscard]] static std::shared_ptr<ListData> createNewList();
 	/**stores the name as the last list and writes config.json*/
 	static void rememberLastList(const std::string& listName_utf8);
-	void showInfoMessage(const std::wstring& header, const std::wstring& text);
+	void showInfoMessage(const std::wstring& header, const std::wstring& text, const std::wstring& secondLine = std::wstring());
+	void onSetItemReference(const SetItemReferenceEvent& event);
+	void recalculateValues();
+	void showBrokenReferences();
 	/**exit button: back to the main screen, asks first when there are unsaved changes*/
 	void onLeaveListRequest();
 	/**Ano calls onConfirm, Ne keeps the list*/

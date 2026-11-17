@@ -51,6 +51,7 @@ void ItemHandler::updateAllRows()
 	auto category = list->getActiveCategory();
 	if (!category || maxItemsInRow == 0)
 	{
+		updateSumText(); //no category -> total value == 0
 		if (m_itemRows.size() != 0)
 		{
 			clearAllItems();
@@ -102,12 +103,12 @@ void ItemHandler::updateAllRows()
 	}
 
 	setItemValues(category);
-	recalculateItemsValue();
+	updateSumText();
 
 	makeLayout();
 }
 
-void ItemHandler::createNewItem(const std::string& value, const std::string& iconName, const std::string& description, const std::string& unit)
+void ItemHandler::createNewItem(const AcceptItemNameEvent& event)
 {
 	_ASSERT(m_itemSizer && !m_parentSizer.expired());
 	if (!m_itemSizer || m_parentSizer.expired())
@@ -121,10 +122,20 @@ void ItemHandler::createNewItem(const std::string& value, const std::string& ico
 		return;
 	}
 
-	auto item = std::make_shared<BudgetElement>(value, BudgetElement::ElementType::Item, iconName);
-	item->setDescription(description);
-	item->setUnit(unit);
-	category->editElements().push_back(std::move(item));
+	auto listData = Filomena::getSafeListData();
+	auto item = std::make_shared<BudgetElement>(event.m_itemName, BudgetElement::ElementType::Item, event.m_iconName);
+	item->setDescription(event.m_description);
+	item->setUnit(event.m_unit);
+	item->setId(event.m_id); //created by the add window (may be copied already), kept when unique
+	category->editElements().push_back(item);
+	if (!event.m_referenceId.empty() && listData->setItemReference(item, event.m_referenceId) != ListData::ReferenceResult::Set)
+	{
+		//checked in the add window, but the list may have changed since (the target deleted, another category selected)
+		sendEvent(ShowInfoMessageEvent(L"Neplatný odkaz", L"Odkaz „" + mgeCore::fromUTF8(event.m_referenceId)
+			+ L"“ už nelze použít, položka je přidána bez odkazu s hodnotou 0."));
+		item->setValue("0");
+	}
+	listData->recalculateValues();
 
 	size_t maxRowCount = getMaxItemsInRow();
 	if (m_itemRows.size() > 0)
@@ -191,13 +202,9 @@ void ItemHandler::addItemBar(std::shared_ptr<MgeSizer> contentPanelSizer)
 		topItemMenuSizer->addWidget(addButtonItemInvisBorder);
 
 		auto budgetAddItemButton = filomena::createStyledButton("plus_button_s");
-		budgetAddItemButton->setAlignment(GuiAlign::MiddleLeft);
+		budgetAddItemButton->setAlignment(GuiAlign::MiddleRight); //+ the 10 px spacer below == the add section button's edge offset
 		budgetAddItemButton->setOnLMBClick([this]() { createAddItemWindow(); });
 		addButtonItemInvisBorder->addWidget(budgetAddItemButton);
-
-		auto refItemButton = filomena::createStyledButton("ref_button_s");
-		refItemButton->setAlignment(GuiAlign::MiddleRight);
-		addButtonItemInvisBorder->addWidget(refItemButton);
 
 		auto emptyBorder = mge::createFrame(FPoint(), ISize(1, 1));
 		emptyBorder->setMinSize(ISize(10, 1));
@@ -257,8 +264,8 @@ void ItemHandler::createAddItemWindow()
 
 void ItemHandler::onAcceptCreateItemEvent(const AcceptItemNameEvent& event)
 {
-	_ASSERT(!event.m_itemName.empty());
-	createNewItem(event.m_itemName, event.m_iconName, event.m_description, event.m_unit);
+	_ASSERT(!event.m_itemName.empty() || !event.m_referenceId.empty()); //a referenced item has no own value
+	createNewItem(event);
 }
 
 void ItemHandler::onItemButtonRmbClick(uintptr_t buttonId)
@@ -342,25 +349,18 @@ std::shared_ptr<ItemRow> ItemHandler::createNewRow(bool withItemButton)
 	return newRow;
 }
 
-void ItemHandler::recalculateItemsValue()
+void ItemHandler::updateSumText()
 {
 	auto list = Filomena::getSafeListData();
 	auto category = list->getActiveCategory();
 	auto sumText = m_sumText.lock();
-	if (!category || !sumText)
+	_ASSERT(sumText);
+	if (!sumText)
 		return;
 
-	double totalValue = 0;
-	for (const auto& item : category->getElements())
-	{
-		_ASSERT(item);
-		if (!item)
-			continue;
-		double value = mgeCore::fromStringToDouble(item->getValue(), Filomena::Settings::getItemValueSeparator());
-		totalValue += value;
-	}
+	//the total is kept up to date by ListData::recalculateValues(); no active category (e.g. a section without one) == 0
 	sumText->clear();
-	sumText->addTextLine(SUMA_TEXT.data() + mgeCore::formatNumber(totalValue, mgeCore::DecimalSeparator::Comma, 2), SUMA_TEXT_FONT_SIZE);
+	sumText->addTextLine(std::string(SUMA_TEXT) + (category ? category->getValue() : std::string("0")), SUMA_TEXT_FONT_SIZE);
 }
 
 void ItemHandler::makeLayout()
