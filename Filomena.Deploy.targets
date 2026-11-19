@@ -3,17 +3,16 @@
   Copies everything the exe needs at runtime into $(OutDir).
   - assets\ mirrors the output folder layout 1:1 (assets\Fonts -> $(OutDir)Fonts, ...),
     so new fonts / images need no change here.
-  - Runtime DLLs are picked by configuration (Debug -> "-d" / "_d" variants).
+  - Runtime DLLs are picked by configuration (Debug -> "-d" / "_d" variants); folders and names come from Dependencies.props (imported first).
   Kept out of Filomena.vcxproj so the VS property pages never rewrite the wildcards.
   The assets wildcard is added inside a target (like VS's own AddAsanBinariesToCopy): the IDE does not support
   wildcard items in VC projects and warns at load time, but never evaluates targets.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
-    <FilomenaSfmlBinDir>$(MSBuildThisFileDirectory)..\SFML_3.0.2\bin\</FilomenaSfmlBinDir>
-    <FilomenaSfmlSuffix Condition="'$(Configuration)'=='Debug'">-d</FilomenaSfmlSuffix>
-    <FilomenaMjsDll Condition="'$(Configuration)'=='Debug'">$(MSBuildThisFileDirectory)mjs_0.1.1\dLib\microJson_d.dll</FilomenaMjsDll>
-    <FilomenaMjsDll Condition="'$(Configuration)'!='Debug'">$(MSBuildThisFileDirectory)mjs_0.1.1\rLib\microJson.dll</FilomenaMjsDll>
+    <FilomenaSfmlBinDir>$(SfmlDir)bin\</FilomenaSfmlBinDir>
+    <FilomenaSfmlSuffix>$(SfmlSuffix)</FilomenaSfmlSuffix>
+    <FilomenaMjsDll>$(MjsLibDir)$(MjsLibName).dll</FilomenaMjsDll>
   </PropertyGroup>
 
   <PropertyGroup>

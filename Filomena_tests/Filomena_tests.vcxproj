@@ -34,6 +34,7 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\Dependencies.props" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
   <ImportGroup Label="Shared">
@@ -46,7 +47,6 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros">
     <FilomenaDir>$(MSBuildThisFileDirectory)..\</FilomenaDir>
-    <MgeDir>$(FilomenaDir)..\MicroGameEngine\</MgeDir>
   </PropertyGroup>
   <PropertyGroup>
     <!-- next to Filomena.exe (x64\<Configuration>\), DLLs are shared -->
@@ -59,15 +59,14 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(FilomenaDir);$(MgeDir)include\MGE;$(MgeDir)include\MGE_Core;$(MgeDir)include\MGE_GUI;$(MgeDir)include\ML_wrapper;$(FilomenaDir)..\SFML_3.0.2\include;$(FilomenaDir)mjs_0.1.1\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(FilomenaDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(MgeDir)lib\x64\Debug\MGE.lib;$(MgeDir)lib\x64\Debug\MGE_core.lib;$(MgeDir)lib\x64\Debug\MGE_GUI.lib;$(MgeDir)lib\x64\Debug\ML_wrapper.lib;sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;microJson_d.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(FilomenaDir)..\SFML_3.0.2\lib;$(FilomenaDir)mjs_0.1.1\dLib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -79,15 +78,14 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(FilomenaDir);$(MgeDir)include\MGE;$(MgeDir)include\MGE_Core;$(MgeDir)include\MGE_GUI;$(MgeDir)include\ML_wrapper;$(FilomenaDir)..\SFML_3.0.2\include;$(FilomenaDir)mjs_0.1.1\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(FilomenaDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);$(MgeDir)lib\x64\Release\MGE.lib;$(MgeDir)lib\x64\Release\MGE_core.lib;$(MgeDir)lib\x64\Release\MGE_GUI.lib;$(MgeDir)lib\x64\Release\ML_wrapper.lib;sfml-graphics.lib;sfml-window.lib;sfml-system.lib;microJson.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(FilomenaDir)..\SFML_3.0.2\lib;$(FilomenaDir)mjs_0.1.1\rLib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

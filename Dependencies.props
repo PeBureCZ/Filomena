@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  External libraries of Filomena and its tests, in one place (imported by both .vcxproj right after Microsoft.Cpp.props,
+  and used by Filomena.Deploy.targets).
+  - MGE is a vendored snapshot (mge_<version>\, like mjs_<version>\), never the live ..\MicroGameEngine:
+    an engine upgrade = a new snapshot folder + MgeDir here + MGE_EXPECTED_VERSION in FilomenaVersion.h.
+  - Library folders are dLib / rLib (not Debug / Release: .gitignore ignores those folder names).
+  The values are appended (%(...)), so a project's own settings keep working on top of these.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MgeDir>$(MSBuildThisFileDirectory)mge_0.3.0\</MgeDir>
+    <MjsDir>$(MSBuildThisFileDirectory)mjs_0.1.1\</MjsDir>
+    <SfmlDir>$(MSBuildThisFileDirectory)..\SFML_3.0.2\</SfmlDir>
+
+    <MgeLibDir Condition="'$(Configuration)'=='Debug'">$(MgeDir)dLib\</MgeLibDir>
+    <MgeLibDir Condition="'$(Configuration)'!='Debug'">$(MgeDir)rLib\</MgeLibDir>
+    <MjsLibDir Condition="'$(Configuration)'=='Debug'">$(MjsDir)dLib\</MjsLibDir>
+    <MjsLibDir Condition="'$(Configuration)'!='Debug'">$(MjsDir)rLib\</MjsLibDir>
+    <MjsLibName Condition="'$(Configuration)'=='Debug'">microJson_d</MjsLibName>
+    <MjsLibName Condition="'$(Configuration)'!='Debug'">microJson</MjsLibName>
+    <SfmlSuffix Condition="'$(Configuration)'=='Debug'">-d</SfmlSuffix>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MgeDir)include\MGE;$(MgeDir)include\MGE_core;$(MgeDir)include\MGE_GUI;$(MgeDir)include\ML_wrapper;$(SfmlDir)include;$(MjsDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(MgeLibDir);$(SfmlDir)lib;$(MjsLibDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>MGE.lib;MGE_core.lib;MGE_GUI.lib;ML_wrapper.lib;sfml-graphics$(SfmlSuffix).lib;sfml-window$(SfmlSuffix).lib;sfml-system$(SfmlSuffix).lib;$(MjsLibName).lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>
