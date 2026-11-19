@@ -67,7 +67,6 @@ void SelectIconWindow::initialize() noexcept
 	m_arrowDownButton->setOnLMBClick([this]() { scrollRows(1); });
 
 	m_iconNames = filomena::findIconNames(mgeCore::getExecutableLocation() / ICON_IMAGE_FOLDER, ICON_IMAGE_SIZE);
-	std::erase(m_iconNames, std::string(DEFAULT_ICON_NAME)); //offered by the default icon button
 
 	showRows(); //also lays the window out
 }
@@ -81,8 +80,8 @@ void SelectIconWindow::showRows()
 	m_gridButtons.clear();
 
 	const size_t firstIndex = m_firstShownRow * COLUMNS;
-	const size_t endIndex = (std::min)(m_iconNames.size(), firstIndex + static_cast<size_t>(VISIBLE_ROWS * COLUMNS));
-	for (size_t index = firstIndex; index < endIndex; ++index)
+	const size_t iconNamesCount = (std::min)(m_iconNames.size(), firstIndex + static_cast<size_t>(VISIBLE_ROWS * COLUMNS));
+	for (size_t index = firstIndex; index < iconNamesCount; ++index)
 	{
 		const int cell = static_cast<int>(index - firstIndex);
 		const FPoint position(static_cast<float>(MARGIN_PXLS + (cell % COLUMNS) * CELL_STEP_PXLS),
